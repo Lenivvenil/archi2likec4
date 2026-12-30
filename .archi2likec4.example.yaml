@@ -123,7 +123,7 @@ strict: false
 
 # ── Auto-sync target ──────────────────────────────────────────────────
 # After a successful generation, copy output_dir into this directory.
-# Useful to keep a companion repo (e.g. asaka-architecture) in sync
+# Useful to keep a companion repo (e.g. my-architecture) in sync
 # without a manual copy step.
 #
 # Can also be set per-run with --sync-target on the CLI (overrides YAML).
