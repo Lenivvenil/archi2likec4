@@ -1,235 +1,200 @@
 # archi2likec4
 
+[![CI](https://github.com/Lenivvenil/archi2likec4/actions/workflows/ci.yml/badge.svg)](https://github.com/Lenivvenil/archi2likec4/actions/workflows/ci.yml)
 [![Homebrew tap](https://img.shields.io/badge/homebrew-tap-orange)](https://github.com/Lenivvenil/homebrew-archi2likec4)
 [![License: MIT](https://img.shields.io/github/license/Lenivvenil/archi2likec4)](LICENSE)
 
-Конвертер из [coArchi](https://github.com/archimatetool/archi-modelrepository-plugin) XML в [LikeC4](https://likec4.dev/) architecture-as-code.
+Converts an [Archi](https://www.archimatetool.com/) model stored with [coArchi](https://github.com/archimatetool/archi-modelrepository-plugin) into [LikeC4](https://likec4.dev/), architecture as code.
+
+An Archi model holds systems, integrations and infrastructure, but you need the desktop application to see it. You cannot send a colleague a link or check the model in CI. LikeC4 keeps the same knowledge in text files and renders it as an interactive site. This tool gets you from the first to the second and tells you what is missing in the model on the way.
+
+## Quick start
+
+You need Python 3.10 or newer, and Node.js 20 or newer to view the result.
+
+```bash
+git clone https://github.com/Lenivvenil/archi2likec4
+cd archi2likec4
+python3 -m venv .venv && source .venv/bin/activate
+pip install ".[web]"
+
+cd examples/webshop
+archi2likec4 model output
+cd output && npx likec4 start
+```
+
+`likec4 start` opens a browser with the diagrams of a small fictional shop. [examples/webshop](examples/webshop/README.md) explains what each part of the model became.
+
+For your own model, pass the `model` directory of the coArchi repository:
+
+```bash
+archi2likec4 path/to/coarchi-repository/model output
+```
 
 ## Installation
 
 ```bash
-# Базовая установка, без зависимостей
-pip install "git+https://github.com/Lenivvenil/archi2likec4@v1.3.0"
+# Current version from the main branch
+pip install "git+https://github.com/Lenivvenil/archi2likec4"
 
-# Homebrew (macOS/Linux)
+# The same with the web UI and YAML configuration
+pip install "archi2likec4[web] @ git+https://github.com/Lenivvenil/archi2likec4"
+
+# Latest release, 1.3.0
 brew tap Lenivvenil/archi2likec4
 brew install archi2likec4
-
-# С Web UI (Flask dashboard)
-pip install "archi2likec4[web] @ git+https://github.com/Lenivvenil/archi2likec4@v1.3.0"
 ```
 
-## Зачем
+This README describes the main branch. Release 1.3.0 has no maturity report and lays out the output differently, see `[Unreleased]` in the [changelog](CHANGELOG.md). The package is not on PyPI yet.
 
-Архитектурная модель в Archi — это полноценная база знаний: системы, интеграции, deployment, метаданные. Но доступ к ней — только через десктопное приложение. Нельзя дать ссылку коллеге, нельзя встроить в CI, нельзя навигировать в браузере.
+The converter itself depends only on `defusedxml`. The configuration file needs PyYAML and the web UI needs Flask. The `web` extra installs both.
 
-**archi2likec4** выгружает эту модель в [LikeC4](https://likec4.dev/) — code-first инструмент, где архитектура описывается текстовыми `.c4` файлами, версионируется в Git и рендерится как интерактивный портал прямо в браузере.
+## What is converted
 
-Результат: вся архитектурная информация из Archi становится доступна любому через `npx likec4 serve`, без установки Archi.
+| In Archi | In LikeC4 |
+|---|---|
+| Folder `functional_areas/<domain>` in Views | Domain. A system belongs to the domain whose diagrams show most of it |
+| Folder `functional_areas/<domain>/<subdomain>` | Subdomain, optional |
+| ApplicationComponent | System. A dot in the name makes a subsystem: `CRM.Core` is a part of `CRM` |
+| ApplicationFunction | Function of the component that it is composed into, otherwise of the component whose folder it is in |
+| ApplicationInterface | No element of its own. Relations to it become relations to its system |
+| Flow, Serving, Triggering relationships | Relations between systems, one per pair |
+| Location, Node, Device, SystemSoftware and other technology elements | Deployment tree |
+| Realization or Assignment between infrastructure and a component | `instanceOf` in the deployment tree |
+| Properties such as `CI`, `Criticality`, `Dev team` | `metadata`, configurable with `property_map` |
+| Folder named `!External_services` | Tag `#external` on the systems in it |
+| Folder named `trash` | Skipped |
 
-```bash
-archi2likec4
-cd output && npx likec4 serve
+Not converted: the business, motivation and strategy layers. Data objects and solution diagrams (`functional_architecture.*`, `integration_architecture.*`, `deployment_architecture.*`) are read for diagnostics and for nesting in the deployment tree, but no views or elements are generated from them.
+
+The output directory:
+
+```
+output/
+  specification.c4             element kinds, colors, tags
+  domains/<domain>.c4          domains, subdomains, systems
+  systems/<system>/
+    model.c4                   subsystems, functions, outgoing relations
+    deployment.c4              where the system runs
+  infrastructure/<site>.c4     sites, servers, software
+  views/                       landscape, functional and integration view per domain
+  MATURITY.md, maturity.json   what is missing in the model
+  CLAUDE.md                    conventions of the generated files for coding agents
 ```
 
----
+Every run deletes and rebuilds this directory. The converter refuses to touch a directory that it did not create.
 
-## Что конвертируется
+## Command line
 
-```mermaid
-graph LR
-  subgraph "coArchi XML"
-    AC[ApplicationComponent]
-    AF[ApplicationFunction]
-    DO[DataObject]
-    REL[Relationships]
-    TECH[Technology layer]
-    DIAG[Diagrams]
-  end
-
-  subgraph "LikeC4 .c4"
-    DOM[Domains]
-    SYS[Systems / Subsystems]
-    FN[Functions]
-    INT[Integrations]
-    DATA[Data entities]
-    DEPL[Deployment topology]
-    VIEWS[Views]
-  end
-
-  DIAG --> DOM
-  AC --> SYS
-  AF --> FN
-  DO --> DATA
-  REL --> INT
-  TECH --> DEPL
-  DIAG --> VIEWS
+```
+archi2likec4 [MODEL_ROOT] [OUTPUT_DIR] [--config FILE] [--strict] [--dry-run] [--sync-target DIR] [--verbose]
 ```
 
-- **Домены** — из иерархии диаграмм `functional_areas/`
-- **Субдомены** — из вложенных папок `functional_areas/{domain}/{subdomain}/` (L2, опционально)
-- **Системы и подсистемы** — из `ApplicationComponent` (точка в имени = подсистема: `EFS.Core`)
-- **Функции** — из `ApplicationFunction`, привязанные к родительской системе
-- **Интеграции** — из Flow / Serving / Triggering relationships
-- **Data-сущности** — из `DataObject` + `AccessRelationship`
-- **Deployment** — полное дерево инфраструктуры из Technology-слоя
-- **Solution views** — functional, integration, deployment из диаграмм Archi
-- **AUDIT.md** — 10 категорий quality-инцидентов с рекомендациями по исправлению
+| Argument | Meaning |
+|---|---|
+| `MODEL_ROOT` | coArchi `model` directory. Default: `architectural_repository/model` |
+| `OUTPUT_DIR` | Default: `output` |
+| `--config FILE` | Default: `.archi2likec4.yaml` in the current directory, if it exists |
+| `--strict` | Quality-gate warnings and blocker gaps from the maturity report become errors |
+| `--dry-run` | Parse and check, write nothing |
+| `--sync-target DIR` | Copy the result into an existing directory. Files such as `README.md` and `.gitignore` there are kept |
+| `--verbose` | Debug log: what was skipped and why |
 
-На выходе ~200 `.c4` файлов, готовых к `likec4 serve`.
+Exit codes: `0` success, `1` quality gate failed, `2` wrong input or configuration.
 
----
+`python -m archi2likec4` does the same as `archi2likec4`.
 
-## CLI
+## Configuration
 
-```bash
-archi2likec4 [MODEL_ROOT] [OUTPUT_DIR] [--config PATH] [--strict] [--verbose] [--dry-run] [--sync-target DIR]
-```
-
-По умолчанию: модель в `architectural_repository/model/`, выход в `output/`.
-С `--strict` предупреждения quality gates становятся ошибками.
-С `--dry-run` — только валидация, файлы не пишутся.
-С `--sync-target DIR` — после генерации скопировать файлы в указанную директорию (переопределяет YAML-настройку `sync_target`).
-
----
-
-## Конфигурация
-
-Всё опционально. Скопируйте `.archi2likec4.example.yaml` → `.archi2likec4.yaml`:
+Everything is optional. Copy [`.archi2likec4.example.yaml`](.archi2likec4.example.yaml), which describes every key, to `.archi2likec4.yaml` and keep what you need. The keys used most:
 
 ```yaml
-promote_children:           # подсистемы → самостоятельные системы
-  EFS: channels
+language: en                    # reports and web UI: ru (default) or en
 
-domain_renames:             # переименование доменов из Archi
-  banking_operations: [products, "Products"]
+domain_overrides:               # put a system into a domain by hand
+  Active Directory: platform
 
-extra_domain_patterns:      # назначение домена по паттерну имени
+extra_domain_patterns:          # domain by name for systems on no diagram
   - c4_id: platform
     name: Platform
-    patterns: [ELK, Grafana, Kubernetes]
+    patterns: [Grafana, Kubernetes]
+
+promote_children:               # turn CRM.Core, CRM.Billing into systems of their own
+  CRM: sales
+
+domain_renames:                 # old id: [new id, new title]
+  retail_ops: [retail, "Retail"]
 
 quality_gates:
-  max_unresolved_ratio: 0.5
-
-audit_suppress: [LegacySystem]          # исключить из AUDIT.md
-audit_suppress_incidents: [QA-6]        # подавить категорию целиком
-domain_overrides: { AD: platform }      # ручное назначение домена
-subdomain_overrides:                    # ручное назначение субдомена
-  SystemName: subdomain_c4_id
-sync_target: /path/to/companion-repo   # авто-копирование output после генерации
+  max_unassigned_systems_warn: 20
 ```
 
----
+## Maturity report
+
+`MATURITY.md` scores every system from 0 to 100 by what its model lacks. `maturity.json` has the same data for CI.
+
+| Gap | Severity | Penalty | Meaning |
+|---|---|---|---|
+| `GAP-DEPLOY` | blocker | 30 | The system is not deployed anywhere |
+| `GAP-ZONE` | blocker | 25 | Deployed only to a network segment, site or software, not to a server |
+| `GAP-DUP` | blocker | 20 | Two systems have the same name |
+| `GAP-REF` | blocker | 20 | An integration points to a system that does not exist |
+| `GAP-INTEG` | degraded | 15 | No integrations |
+| `GAP-DOMAIN` | degraded | 10 | No domain |
+| `GAP-SHALLOW` | degraded | 10 | No subsystems and no functions |
+| `GAP-ENV` | degraded | 10 | A server with `dev`, `test`, `staging`, `uat` or `qa` in its name in a `prod` model |
+| `GAP-DESC` | cosmetic | 5 | No description |
+| `GAP-ORPHAN` | cosmetic | 3 | A server that runs nothing |
+
+Tiers: complete from 90, partial from 70, skeletal from 40, stub below.
 
 ## Web UI
 
 ```bash
-archi2likec4 web
+archi2likec4 web path/to/model     # http://127.0.0.1:8090
 ```
 
-Дашборд на `localhost:8090`: метрики модели, GAP-аудит зрелости, one-click ремедиации (назначить домен, промоутить подсистему, подавить инцидент). Все решения — на странице `/remediations`. Русский и английский язык.
+A local dashboard with quality checks (`QA-1` to `QA-10`), the system hierarchy and fixes in one click: assign a domain, promote subsystems, mark a system as reviewed, suppress a finding. Fixes are saved to `.archi2likec4.yaml`, so the next conversion uses them. `/remediations` lists and reverts them. Options: `--port`, `--config`, `--output-dir`.
 
----
+The server listens on localhost only and has no authentication.
 
-## Maturity Audit
-
-Каждый запуск генерирует `MATURITY.md` + `maturity.json` — оценку зрелости ArchiMate-модели по 10 GAP-детекторам.
-
-| GAP | Severity | Что проверяется |
-|-----|----------|-----------------|
-| **GAP-DEPLOY** | blocker | Система не развёрнута ни на одном узле инфраструктуры |
-| **GAP-ZONE** | blocker | Система развёрнута только на сетевой зоне (без реальной VM) |
-| **GAP-DOMAIN** | degraded | Система в неназначенном домене |
-| **GAP-INTEG** | degraded | Система без интеграций |
-| **GAP-SHALLOW** | degraded | Система без подсистем и функций |
-| **GAP-ORPHAN** | cosmetic | VM/сервер без приложений |
-| **GAP-DUP** | degraded | Дублированное определение элемента |
-| **GAP-DESC** | cosmetic | Отсутствует описание системы |
-| **GAP-REF** | degraded | Битая ссылка в view |
-| **GAP-ENV** | degraded | Несоответствие окружения (dev/test/prod) |
-
-Scoring: 100 - Σ штрафов → tiers: complete (90+), partial (70+), skeletal (40+), stub (0+).
-
----
-
-## Как устроен конвертер
-
-```mermaid
-graph LR
-  XML["coArchi XML"] --> P["Parse"]
-  P --> B["Build"]
-  B --> V["Validate"]
-  V --> G["Generate"]
-  G --> C4[".c4 files"]
-  G --> AUDIT["MATURITY.md"]
-
-  P -. "ParseResult" .-> B
-  B -. "BuildResult" .-> V
-```
-
-Четыре фазы, данные передаются через типизированные `NamedTuple`. Нет глобального состояния.
-
-Иерархия элементов: **L1 домен → L2 субдомен → L3 система → L4 подсистема → L5 функция**.
-
-```
-archi2likec4/
-  models.py         dataclasses: System, Integration, DeploymentNode…
-  config.py         ConvertConfig, YAML-загрузка, валидация
-  parsers.py        coArchi XML → dataclasses
-  builders/         сборка систем, доменов, интеграций, deployment (пакет)
-  generators/       dataclasses → .c4 контент + MATURITY.md (пакет)
-  maturity/         GAP-детекторы, scoring, scaffold, reporters
-  templates/        Jinja2-шаблоны для Web UI
-  i18n.py           каталог сообщений ru/en
-  web.py            Flask UI (dashboard, ремедиации, иерархия)
-  pipeline.py       convert() API, main() CLI, оркестрация
-```
-
----
-
-## Library Usage
+## Python API
 
 ```python
-from archi2likec4 import convert, ConvertConfig
+from archi2likec4 import ConvertConfig, convert
 
-# Простейший вызов — использует .archi2likec4.yaml из текущей директории
-result = convert('architectural_repository/model', 'output')
-print(f'Сконвертировано {result.systems_count} систем, записано {result.files_written} файлов')
-
-# Передача конфига явно
-cfg = ConvertConfig(strict=True, language='en')
-result = convert('model', 'out', config=cfg)
-
-# Dry-run — валидация без записи файлов
-result = convert('model', 'out', dry_run=True)
-assert result.files_written == 0
+result = convert('model', 'output', config=ConvertConfig(language='en'))
+print(result.systems_count, result.integrations_count, result.files_written)
 ```
 
-Исключения при ошибках:
-- `FileNotFoundError` — директория модели не найдена
-- `ConfigError` — ошибка в `.archi2likec4.yaml`
-- `ParseError` — все XML-файлы в директории не распарсились
-- `ValidationError` — нарушены quality gates
+Without `config`, `convert` reads `.archi2likec4.yaml` from the current directory. With `dry_run=True` it writes nothing. It never exits the process and raises `FileNotFoundError` (no model directory), `ConfigError`, `ParseError` (no file of some kind could be parsed) or `ValidationError` (quality gate).
 
----
+## Federation
 
-## Разработка
+If teams keep their own `system.c4` in their repositories, one script collects them. Create `scripts/federation-registry.yaml`:
+
+```yaml
+projects:
+  - name: payments                              # becomes systems/payments.c4
+    repo: https://git.example.com/payments.git
+    branch: main                                # optional
+    sha: ""                                     # optional, pins a commit
+    c4_path: docs/system.c4                     # optional, this is the default
+```
 
 ```bash
-pip install -e ".[dev]"
-python -m pytest tests/ -v   # 1100+ тестов
+python -m archi2likec4.scripts.federate_template                   # all projects
+python -m archi2likec4.scripts.federate_template --repo payments   # one project
 ```
 
-Python >= 3.10. Базовая конвертация — zero dependencies (stdlib only).
-Опционально: `[web]` — Flask + PyYAML (аудит-дашборд), `[federation]` — PyYAML (федерация).
-YAML-конфиг (`.archi2likec4.yaml`) также требует PyYAML: `pip install pyyaml`.
+Files of projects removed from the registry are deleted, files you wrote by hand are kept.
 
-## Contributing
+## Documentation
 
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing, and PR guidelines.
-
-For security issues, see [SECURITY.md](SECURITY.md).
+- [Example model](examples/webshop/README.md)
+- [How the converter works and why](docs/DESIGN.md)
+- [Modelling standard for LikeC4](reference-model/STANDARDS.md) with a [reference model](reference-model/)
+- [Contributing](CONTRIBUTING.md), [releasing](RELEASING.md), [security policy](SECURITY.md), [roadmap](docs/ROADMAP.md)
 
 ## License
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Diagnostic: analyze lost integration targets and self-loops.
 
-Part A: Why are ~287 integration targets unresolvable?
-Part B: Are ~686 self-loops truly same-system or collapsed subsystem-to-subsystem?
+Part A: Why are some integration targets unresolvable?
+Part B: Are self-loops truly same-system or collapsed subsystem-to-subsystem?
 """
 
 import sys
@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from archi2likec4.config import load_config
 from archi2likec4.pipeline import _parse, _build
-from archi2likec4.builders.integrations import _build_comp_c4_path
+from archi2likec4.builders._paths import build_comp_c4_path
 from archi2likec4.builders.systems import _build_comp_index
 
 logging.basicConfig(level=logging.WARNING, format='%(levelname)s: %(message)s')
@@ -34,7 +34,7 @@ def main():
     built = _build(parsed, config)
 
     # Build lookup indices (same as build_integrations uses)
-    comp_c4_path = _build_comp_c4_path(built.systems)
+    comp_c4_path = build_comp_c4_path(built.systems)
     comp_index = _build_comp_index(built.systems)
 
     # Build element type index from ALL parsed elements

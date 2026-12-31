@@ -23,7 +23,7 @@ Task description: $ARGUMENTS
 # Plan: <task name in English>
 
 ## Overview
-<2-3 sentences: what we are doing and why, in Russian>
+<2-3 sentences: what we are doing and why, in English>
 
 ## Validation Commands
 - `<test command for this stack>`
@@ -31,7 +31,7 @@ Task description: $ARGUMENTS
 - `<compile command, if needed>`
 
 ### Task 1: <name in English>
-<Short description in Russian: what and why>
+<Short description in English: what and why>
 - [ ] <specific action naming the file/module>
 - [ ] <another action>
 - [ ] Add/update tests for the above changes

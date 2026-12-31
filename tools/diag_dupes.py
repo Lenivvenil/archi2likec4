@@ -16,7 +16,7 @@ logging.basicConfig(level=logging.WARNING, format='%(levelname)s: %(message)s')
 
 from archi2likec4.config import load_config
 from archi2likec4.pipeline import _parse, _build
-from archi2likec4.builders.integrations import _build_comp_c4_path
+from archi2likec4.builders._paths import build_comp_c4_path
 
 config = load_config(None)
 config.model_root = Path('architectural_repository/model').resolve()
@@ -30,7 +30,7 @@ parsed = _parse(config.model_root, config)
 built = _build(parsed, config)
 
 systems = built.systems
-comp_c4_path, _ = _build_comp_c4_path(systems)
+comp_c4_path = build_comp_c4_path(systems)
 iface_c4_path = built.iface_c4_path
 promoted_parents = built.promoted_parents
 

@@ -367,7 +367,7 @@ if output_solutions.exists():
         print(f'    {f.name}')
 else:
     print('  (output directory not found — showing what WOULD be generated)')
-    from archi2likec4.generators import generate_solution_views
+    from archi2likec4.generators.views import generate_solution_views
     from archi2likec4.generators.views import build_view_context
     _sys_subdomain = {
         s.c4_id: s.subdomain

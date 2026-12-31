@@ -3,89 +3,71 @@
 ## Setup
 
 ```bash
-# Clone the repository
-git clone <repo-url>
+git clone https://github.com/Lenivvenil/archi2likec4
 cd archi2likec4
-
-# Create virtual environment (optional but recommended)
 python3 -m venv .venv
 source .venv/bin/activate
-
-# Install in development mode (includes pytest, flask, pyyaml)
 pip install -e ".[dev]"
-
-# For federation script development:
-pip install -e ".[federation]"
 ```
 
-## Running Tests
+[docs/DESIGN.md](docs/DESIGN.md) explains the pipeline and the decisions behind it.
+
+## Checks
 
 ```bash
-# Run tests
-python3 -m pytest tests/ -v
-
-# Lint (matches CI)
+python -m pytest tests/ -v                      # fails below 90% coverage
 ruff check archi2likec4/ tests/
-
-# Type check (matches CI)
 mypy archi2likec4/ --ignore-missing-imports
 ```
 
-## Running the Converter
+Two end-to-end tests need the LikeC4 command line and are skipped without it. To run them, with Node.js 20 or newer:
 
 ```bash
-# With defaults (model in architectural_repository/model, output in output/)
-archi2likec4
-
-# With custom paths
-archi2likec4 /path/to/model /path/to/output
-
-# With config file
-archi2likec4 --config .archi2likec4.yaml
-
-# Dry run (validate only, no file generation)
-archi2likec4 --dry-run
-
-# Alternative: via python module
-python3 -m archi2likec4
+(cd reference-model && npm install)
+LIKEC4_BIN="$PWD/reference-model/node_modules/.bin/likec4" python -m pytest tests/e2e -v --no-cov
 ```
 
-## Configuration
+CI runs the end-to-end tests against the built wheel in a clean environment, so a file missing from the package fails there.
 
-Copy `.archi2likec4.example.yaml` to `.archi2likec4.yaml` and customize.
-See the example file for all available options.
+## Writing tests
 
-## Code Structure
+- A bug fix comes with a test that fails without it.
+- Test a function in `tests/test_<module>.py`. `MockConfig` and `MockBuilt` from `tests/helpers.py` save typing.
+- Test what a user sees in `tests/e2e/`. These tests run the command in a separate process and do not import the package. If you change `examples/webshop`, update the tables in its README.
 
-- `archi2likec4/models.py` — dataclasses and default constants
-- `archi2likec4/config.py` — configuration loading (YAML + CLI)
-- `archi2likec4/parsers.py` — coArchi XML parsing
-- `archi2likec4/builders/` — system hierarchy and domain assignment (package)
-- `archi2likec4/generators/` — LikeC4 .c4 file generation (package)
-- `archi2likec4/templates/` — Jinja2 HTML templates for the Flask web UI
-- `archi2likec4/maturity/` — GAP-based maturity auditor (detectors, scoring, reporters)
-- `archi2likec4/i18n.py` — ru/en message catalog
-- `archi2likec4/scripts/federate_template.py` — federation script generation
-- `archi2likec4/web.py` — Flask UI (dashboard, remediations, hierarchy)
-- `archi2likec4/pipeline.py` — main orchestration
+## Code structure
 
-## Diagnostic Tools
+| Path | Contents |
+|---|---|
+| `archi2likec4/pipeline.py` | Command line, `convert()`, the four phases |
+| `archi2likec4/config.py` | Configuration from YAML |
+| `archi2likec4/models.py` | Dataclasses and default constants |
+| `archi2likec4/parsers.py` | coArchi XML to dataclasses |
+| `archi2likec4/builders/` | Systems, domains, integrations, deployment |
+| `archi2likec4/generators/` | LikeC4 files |
+| `archi2likec4/maturity/` | Gap detectors, scoring, `MATURITY.md` |
+| `archi2likec4/web.py`, `web_routes.py`, `templates/` | Web UI and its quality checks (`audit_data.py`) |
+| `archi2likec4/i18n.py` | Messages in Russian and English. Add both |
+| `archi2likec4/scripts/federate_template.py` | Federation script |
 
-Diagnostic scripts live in `tools/` and are not part of the installed package:
+## Diagnostic scripts
 
-- `tools/stats.py` — deep model statistics (systems, integrations, domains)
-- `tools/diag_targets.py` — lost integration targets and self-loop analysis
-- `tools/diag_dupes.py` — duplicate integration diagnostics
-- `tools/diag_views.py` — solution view element resolution
-- `tools/diag_orphan_subsystems.py` — orphaned subsystem detection
-- `tools/analyze_views.py` — LikeC4 exported JSON view analysis
+They help to find out why something from the model is missing in the output, and are not part of the package. Run them from a directory that contains `architectural_repository/model` and, for all but `stats.py`, `.archi2likec4.yaml`:
 
-Run from the project root: `python3 tools/stats.py`
+| Script | Shows |
+|---|---|
+| `tools/stats.py` | Statistics of the parsed and built model |
+| `tools/diag_targets.py` | Integrations without a resolvable target, relations of a system to itself |
+| `tools/diag_dupes.py` | Duplicate integrations |
+| `tools/diag_views.py` | Data objects nobody accesses, elements of solution diagrams that were not found |
+| `tools/diag_orphan_subsystems.py` | Systems without a domain that look like subsystems |
+| `tools/analyze_views.py FILE` | Node counts per view in the JSON from `likec4 export json -o FILE` |
 
-## Pull Requests
+## Pull requests
 
-1. Create a feature branch from `main`
-2. Make your changes
-3. Ensure all checks pass: `pytest tests/ -v && ruff check archi2likec4/ tests/ && mypy archi2likec4/ --ignore-missing-imports`
-4. Run the converter to verify output: `archi2likec4`
-5. Submit a pull request with a clear description
+1. Branch from `main`.
+2. Make the checks above pass.
+3. Add a line to `[Unreleased]` in `CHANGELOG.md` if a user will notice the change.
+4. Describe what changed for the user and link the issue.
+
+Comments, documentation and commit messages are in English.
