@@ -6,7 +6,7 @@ Usage:
     python tools/analyze_views.py /tmp/likec4-model.json [view_filter]
 
 Examples:
-    python tools/analyze_views.py /tmp/likec4-model.json deployment_aim_prod
+    python tools/analyze_views.py /tmp/likec4-model.json deployment_bpm_prod
     python tools/analyze_views.py /tmp/likec4-model.json deploy  # all deployment views
 """
 

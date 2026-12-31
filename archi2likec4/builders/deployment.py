@@ -363,7 +363,7 @@ def build_archi_to_c4_map(
     """Build a complete archi_id → c4_path mapping for all elements.
 
     Includes systems, subsystems, appFunctions, and optionally interfaces.
-    Returns dict: archi_id → full c4 path (e.g. 'products.banking.efs.account_service.fn_create')
+    Returns dict: archi_id → full c4 path (e.g. 'products.banking.erp.account_service.fn_create')
     """
     result: dict[str, str] = {}
     for sys in systems:

@@ -31,7 +31,7 @@ from archi2likec4.models import (
 class TestAssignDomains:
     def test_basic_assignment(self):
         domains = [DomainInfo(c4_id='channels', name='Channels', archi_ids={'sys-1'})]
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1')
         result = assign_domains([sys], domains)
         assert len(result['channels']) == 1
         assert sys.domain == 'channels'
@@ -55,8 +55,8 @@ class TestAssignDomains:
     def test_most_hits_wins(self):
         d1 = DomainInfo(c4_id='d1', name='D1', archi_ids={'sys-1'})
         d2 = DomainInfo(c4_id='d2', name='D2', archi_ids={'sys-1', 'sub-1'})
-        sub = Subsystem(c4_id='sub', name='EFS.Core', archi_id='sub-1')
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', subsystems=[sub])
+        sub = Subsystem(c4_id='sub', name='ERP.Core', archi_id='sub-1')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', subsystems=[sub])
         assign_domains([sys], [d1, d2])
         assert sys.domain == 'd2'  # 2 hits vs 1
 
@@ -65,23 +65,23 @@ class TestAssignDomains:
 
 class TestApplyDomainOverrides:
     def test_override_assigns_and_returns_remaining(self):
-        s1 = System(c4_id='efs', name='EFS', archi_id='sys-1')
+        s1 = System(c4_id='erp', name='ERP', archi_id='sys-1')
         s2 = System(c4_id='crm', name='CRM', archi_id='sys-2')
         result: dict[str, list[System]] = {'channels': [], 'unassigned': []}
-        remaining = _apply_domain_overrides([s1, s2], {'EFS': 'channels'}, result)
+        remaining = _apply_domain_overrides([s1, s2], {'ERP': 'channels'}, result)
         assert s1.domain == 'channels'
         assert result['channels'] == [s1]
         assert remaining == [s2]
 
     def test_override_creates_new_domain_key(self):
-        s1 = System(c4_id='efs', name='EFS', archi_id='sys-1')
+        s1 = System(c4_id='erp', name='ERP', archi_id='sys-1')
         result: dict[str, list[System]] = {'unassigned': []}
-        _apply_domain_overrides([s1], {'EFS': 'new_domain'}, result)
+        _apply_domain_overrides([s1], {'ERP': 'new_domain'}, result)
         assert 'new_domain' in result
         assert s1.domain == 'new_domain'
 
     def test_no_match_returns_all(self):
-        s1 = System(c4_id='efs', name='EFS', archi_id='sys-1')
+        s1 = System(c4_id='erp', name='ERP', archi_id='sys-1')
         result: dict[str, list[System]] = {'unassigned': []}
         remaining = _apply_domain_overrides([s1], {'OTHER': 'channels'}, result)
         assert remaining == [s1]
@@ -91,8 +91,8 @@ class TestApplyDomainOverrides:
 
 class TestAssignByViewMembership:
     def test_assigns_by_hit_count(self):
-        sub = Subsystem(c4_id='sub', name='EFS.Core', archi_id='sub-1')
-        s1 = System(c4_id='efs', name='EFS', archi_id='sys-1', subsystems=[sub])
+        sub = Subsystem(c4_id='sub', name='ERP.Core', archi_id='sub-1')
+        s1 = System(c4_id='erp', name='ERP', archi_id='sys-1', subsystems=[sub])
         id_to_domains = {'sys-1': ['d1', 'd2'], 'sub-1': ['d2']}
         result: dict[str, list[System]] = {'d1': [], 'd2': [], 'unassigned': []}
         _assign_by_view_membership([s1], id_to_domains, result)
@@ -106,7 +106,7 @@ class TestAssignByViewMembership:
         assert result['unassigned'] == [s1]
 
     def test_tie_broken_alphabetically(self):
-        s1 = System(c4_id='efs', name='EFS', archi_id='sys-1')
+        s1 = System(c4_id='erp', name='ERP', archi_id='sys-1')
         id_to_domains = {'sys-1': ['beta', 'alpha']}
         result: dict[str, list[System]] = {'alpha': [], 'beta': [], 'unassigned': []}
         _assign_by_view_membership([s1], id_to_domains, result)
@@ -117,9 +117,9 @@ class TestAssignByViewMembership:
 
 class TestPromoteChildrenDomains:
     def test_promotes_child_to_parent_domain(self):
-        s1 = System(c4_id='efs_core', name='EFS.Core', archi_id='sys-1', domain='unassigned')
+        s1 = System(c4_id='erp_core', name='ERP.Core', archi_id='sys-1', domain='unassigned')
         result: dict[str, list[System]] = {'channels': [], 'unassigned': [s1]}
-        _promote_children_domains(result, {'EFS': 'channels'})
+        _promote_children_domains(result, {'ERP': 'channels'})
         assert s1.domain == 'channels'
         assert result['channels'] == [s1]
         assert result['unassigned'] == []
@@ -127,14 +127,14 @@ class TestPromoteChildrenDomains:
     def test_no_match_stays_unassigned(self):
         s1 = System(c4_id='crm', name='CRM', archi_id='sys-1', domain='unassigned')
         result: dict[str, list[System]] = {'unassigned': [s1]}
-        _promote_children_domains(result, {'EFS': 'channels'})
+        _promote_children_domains(result, {'ERP': 'channels'})
         assert s1.domain == 'unassigned'
         assert result['unassigned'] == [s1]
 
     def test_creates_domain_key_if_missing(self):
-        s1 = System(c4_id='efs_core', name='EFS.Core', archi_id='sys-1', domain='unassigned')
+        s1 = System(c4_id='erp_core', name='ERP.Core', archi_id='sys-1', domain='unassigned')
         result: dict[str, list[System]] = {'unassigned': [s1]}
-        _promote_children_domains(result, {'EFS': 'new_domain'})
+        _promote_children_domains(result, {'ERP': 'new_domain'})
         assert 'new_domain' in result
         assert s1.domain == 'new_domain'
 
@@ -180,21 +180,21 @@ class TestApplyExtraPatterns:
 
 class TestApplyDomainPrefix:
     def test_integration_paths(self):
-        intg = Integration(source_path='efs', target_path='crm', name='flow', rel_type='')
-        sys_domain = {'efs': 'channels', 'crm': 'customer_service'}
+        intg = Integration(source_path='erp', target_path='crm', name='flow', rel_type='')
+        sys_domain = {'erp': 'channels', 'crm': 'customer_service'}
         apply_domain_prefix([intg], [], sys_domain)
-        assert intg.source_path == 'channels.efs'
+        assert intg.source_path == 'channels.erp'
         assert intg.target_path == 'customer_service.crm'
 
     def test_data_access_paths(self):
-        da = DataAccess(system_path='efs', entity_id='de_account', name='')
-        sys_domain = {'efs': 'channels'}
+        da = DataAccess(system_path='erp', entity_id='de_account', name='')
+        sys_domain = {'erp': 'channels'}
         apply_domain_prefix([], [da], sys_domain)
-        assert da.system_path == 'channels.efs'
+        assert da.system_path == 'channels.erp'
 
     def test_unknown_domain_fallback(self):
-        intg = Integration(source_path='unknown', target_path='efs', name='', rel_type='')
-        sys_domain = {'efs': 'channels'}
+        intg = Integration(source_path='unknown', target_path='erp', name='', rel_type='')
+        sys_domain = {'erp': 'channels'}
         apply_domain_prefix([intg], [], sys_domain)
         assert intg.source_path == 'unassigned.unknown'
 
@@ -203,27 +203,27 @@ class TestApplyDomainPrefix:
 
 class TestBuildArchiToC4Map:
     def test_system_mapping(self):
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
-        result = build_archi_to_c4_map([sys], {'efs': 'channels'})
-        assert result['sys-1'] == 'channels.efs'
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
+        result = build_archi_to_c4_map([sys], {'erp': 'channels'})
+        assert result['sys-1'] == 'channels.erp'
 
     def test_subsystem_mapping(self):
-        sub = Subsystem(c4_id='core', name='EFS.Core', archi_id='sub-1')
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', subsystems=[sub])
-        result = build_archi_to_c4_map([sys], {'efs': 'channels'})
-        assert result['sub-1'] == 'channels.efs.core'
+        sub = Subsystem(c4_id='core', name='ERP.Core', archi_id='sub-1')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', subsystems=[sub])
+        result = build_archi_to_c4_map([sys], {'erp': 'channels'})
+        assert result['sub-1'] == 'channels.erp.core'
 
     def test_function_mapping(self):
         fn = AppFunction(archi_id='fn-1', name='DoStuff', c4_id='do_stuff')
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', functions=[fn])
-        result = build_archi_to_c4_map([sys], {'efs': 'channels'})
-        assert result['fn-1'] == 'channels.efs.do_stuff'
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', functions=[fn])
+        result = build_archi_to_c4_map([sys], {'erp': 'channels'})
+        assert result['fn-1'] == 'channels.erp.do_stuff'
 
     def test_extra_archi_ids(self):
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      extra_archi_ids=['sys-dup'])
-        result = build_archi_to_c4_map([sys], {'efs': 'channels'})
-        assert result['sys-dup'] == 'channels.efs'
+        result = build_archi_to_c4_map([sys], {'erp': 'channels'})
+        assert result['sys-dup'] == 'channels.erp'
 
 
 # ── promote_children ────────────────────────────────────────────────────
@@ -234,8 +234,8 @@ class TestAssignDomainsFallback:
     def test_promoted_child_gets_fallback_domain(self):
         """Unassigned promoted child should get fallback domain from config."""
         domains = [DomainInfo(c4_id='channels', name='Channels', archi_ids=set())]
-        sys = System(c4_id='efs_card_service', name='EFS.Card_Service', archi_id='s-1')
-        result = assign_domains([sys], domains, promote_children={'EFS': 'channels'})
+        sys = System(c4_id='erp_card_service', name='ERP.Card_Service', archi_id='s-1')
+        result = assign_domains([sys], domains, promote_children={'ERP': 'channels'})
         assert sys.domain == 'channels'
         assert sys in result['channels']
 
@@ -243,7 +243,7 @@ class TestAssignDomainsFallback:
         """System not matching any promote prefix stays unassigned."""
         domains = [DomainInfo(c4_id='channels', name='Channels', archi_ids=set())]
         sys = System(c4_id='crm', name='CRM', archi_id='s-1')
-        assign_domains([sys], domains, promote_children={'EFS': 'channels'})
+        assign_domains([sys], domains, promote_children={'ERP': 'channels'})
         assert sys.domain != 'channels'
 
     def test_view_membership_overrides_fallback(self):
@@ -252,8 +252,8 @@ class TestAssignDomainsFallback:
             DomainInfo(c4_id='products', name='Products', archi_ids={'s-1'}),
             DomainInfo(c4_id='channels', name='Channels', archi_ids=set()),
         ]
-        sys = System(c4_id='efs_svc', name='EFS.Svc', archi_id='s-1')
-        assign_domains([sys], domains, promote_children={'EFS': 'channels'})
+        sys = System(c4_id='erp_svc', name='ERP.Svc', archi_id='s-1')
+        assign_domains([sys], domains, promote_children={'ERP': 'channels'})
         # View membership (products) takes priority over fallback (channels)
         assert sys.domain == 'products'
 
@@ -287,7 +287,7 @@ class TestAssignDomainsFallback:
 class TestAssignSubdomains:
     def test_system_assigned_to_subdomain(self):
         """System whose archi_id is in ParsedSubdomain.component_ids gets assigned."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         psd = ParsedSubdomain(
             archi_id='banking',
             name='Banking',
@@ -300,9 +300,9 @@ class TestAssignSubdomains:
         assert subdomains[0].c4_id == 'banking'
         assert subdomains[0].name == 'Banking'
         assert subdomains[0].domain_id == 'channels'
-        assert 'efs' in subdomains[0].system_ids
+        assert 'erp' in subdomains[0].system_ids
         assert ('channels', 'banking') in subdomain_systems
-        assert 'efs' in subdomain_systems[('channels', 'banking')]
+        assert 'erp' in subdomain_systems[('channels', 'banking')]
 
     def test_system_without_subdomain_falls_back(self):
         """System not in any ParsedSubdomain keeps empty subdomain."""
@@ -319,7 +319,7 @@ class TestAssignSubdomains:
 
     def test_extra_archi_ids_matched(self):
         """System with matching extra_archi_id also gets assigned to subdomain."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      extra_archi_ids=['sys-dup'], domain='channels')
         psd = ParsedSubdomain(
             archi_id='payments',
@@ -332,7 +332,7 @@ class TestAssignSubdomains:
 
     def test_cross_domain_subdomains_not_merged(self):
         """Same subdomain name in different domains creates separate Subdomain objects."""
-        sys1 = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys1 = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         sys2 = System(c4_id='crm', name='CRM', archi_id='sys-2', domain='products')
         psd1 = ParsedSubdomain(
             archi_id='core',
@@ -354,7 +354,7 @@ class TestAssignSubdomains:
 
     def test_empty_parsed_subdomains(self):
         """No parsed subdomains → no assignments."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         subdomains, subdomain_systems = assign_subdomains([sys], [])
         assert sys.subdomain == ''
         assert subdomains == []
@@ -362,7 +362,7 @@ class TestAssignSubdomains:
 
     def test_multiple_systems_in_same_subdomain(self):
         """Multiple systems can belong to the same subdomain."""
-        sys1 = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys1 = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         sys2 = System(c4_id='cards', name='Cards', archi_id='sys-2', domain='channels')
         psd = ParsedSubdomain(
             archi_id='banking',
@@ -372,14 +372,14 @@ class TestAssignSubdomains:
         )
         subdomains, subdomain_systems = assign_subdomains([sys1, sys2], [psd])
         assert len(subdomains) == 1
-        assert sorted(subdomains[0].system_ids) == ['cards', 'efs']
-        assert sorted(subdomain_systems[('channels', 'banking')]) == ['cards', 'efs']
+        assert sorted(subdomains[0].system_ids) == ['cards', 'erp']
+        assert sorted(subdomain_systems[('channels', 'banking')]) == ['cards', 'erp']
 
     def test_foreign_domain_subdomain_not_assigned(self):
         """System moved to a different domain must not keep the parsed subdomain."""
         # System appears in parsed subdomain for 'channels', but its final domain is 'products'
         # (e.g. moved by domain_overrides). Should not receive the foreign subdomain.
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='products')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='products')
         psd = ParsedSubdomain(
             archi_id='retail',
             name='Retail',
@@ -400,8 +400,8 @@ class TestAssignSubdomains:
         """
         # Merged system: primary id came from 'products', extra id from 'channels'
         sys = System(
-            c4_id='efs',
-            name='EFS',
+            c4_id='erp',
+            name='ERP',
             archi_id='sys-foreign',   # component_id in products/retail
             extra_archi_ids=['sys-correct'],  # component_id in channels/banking
             domain='channels',
@@ -426,11 +426,11 @@ class TestAssignSubdomains:
             'points to a foreign-domain subdomain'
         )
         assert any(sd.c4_id == 'banking' for sd in subdomains)
-        assert 'efs' in subdomain_systems.get(('channels', 'banking'), [])
+        assert 'erp' in subdomain_systems.get(('channels', 'banking'), [])
 
     def test_manual_overrides_take_precedence(self):
         """manual_overrides override folder-based auto-detection."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         # Auto-detection would assign to 'retail'
         psd_retail = ParsedSubdomain(
             archi_id='retail',
@@ -447,16 +447,16 @@ class TestAssignSubdomains:
         )
         subdomains, subdomain_systems = assign_subdomains(
             [sys], [psd_retail, psd_banking],
-            manual_overrides={'EFS': 'banking'},
+            manual_overrides={'ERP': 'banking'},
         )
         assert sys.subdomain == 'banking'
         assert any(sd.c4_id == 'banking' for sd in subdomains)
-        assert 'efs' in subdomain_systems.get(('channels', 'banking'), [])
-        assert 'efs' not in subdomain_systems.get(('channels', 'retail'), [])
+        assert 'erp' in subdomain_systems.get(('channels', 'banking'), [])
+        assert 'erp' not in subdomain_systems.get(('channels', 'retail'), [])
 
     def test_manual_overrides_unknown_system_skipped(self):
         """manual_overrides with an unknown system name is silently skipped."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         psd = ParsedSubdomain(
             archi_id='retail',
             name='Retail',
@@ -473,10 +473,10 @@ class TestAssignSubdomains:
     def test_manual_overrides_invalid_subdomain_falls_back_to_auto(self):
         """manual_overrides with a non-existent subdomain must not clear auto-detection.
 
-        A bad override like {'EFS': 'missing'} should be ignored so that the system
+        A bad override like {'ERP': 'missing'} should be ignored so that the system
         still receives its folder-based subdomain assignment instead of getting none.
         """
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         psd = ParsedSubdomain(
             archi_id='banking',
             name='Banking',
@@ -486,13 +486,13 @@ class TestAssignSubdomains:
         # 'missing' subdomain does not exist — auto-detection should still run
         subdomains, subdomain_systems = assign_subdomains(
             [sys], [psd],
-            manual_overrides={'EFS': 'missing'},
+            manual_overrides={'ERP': 'missing'},
         )
         assert sys.subdomain == 'banking', (
             'invalid override target must not clear auto-detected subdomain'
         )
         assert len(subdomains) == 1
-        assert 'efs' in subdomain_systems.get(('channels', 'banking'), [])
+        assert 'erp' in subdomain_systems.get(('channels', 'banking'), [])
 
     def test_manual_overrides_cross_domain_collision(self):
         """manual_overrides use domain-scoped lookup to avoid cross-domain collisions.
@@ -501,8 +501,8 @@ class TestAssignSubdomains:
         the override must assign the system to the subdomain in its own domain,
         not the one from the other domain.
         """
-        sys_efs = System(c4_id='efs', name='EFS', archi_id='sys-efs', domain='channels')
-        # channels/core — correct target for EFS override
+        sys_erp = System(c4_id='erp', name='ERP', archi_id='sys-erp', domain='channels')
+        # channels/core — correct target for ERP override
         psd_channels_core = ParsedSubdomain(
             archi_id='core',
             name='Core',
@@ -517,14 +517,14 @@ class TestAssignSubdomains:
             component_ids=[],
         )
         subdomains, subdomain_systems = assign_subdomains(
-            [sys_efs],
+            [sys_erp],
             [psd_channels_core, psd_products_core],
-            manual_overrides={'EFS': 'core'},
+            manual_overrides={'ERP': 'core'},
         )
-        assert sys_efs.subdomain == 'core', (
-            'EFS should be assigned to channels/core, not left empty due to collision'
+        assert sys_erp.subdomain == 'core', (
+            'ERP should be assigned to channels/core, not left empty due to collision'
         )
-        assert 'efs' in subdomain_systems.get(('channels', 'core'), [])
+        assert 'erp' in subdomain_systems.get(('channels', 'core'), [])
         # Only the channels-domain subdomain should appear (domain_id='channels')
         matching = [sd for sd in subdomains if sd.c4_id == 'core']
         assert len(matching) == 1
@@ -532,7 +532,7 @@ class TestAssignSubdomains:
 
     def test_unassigned_system_not_placed_in_subdomain(self):
         """System with no domain (domain='') must not be assigned to any subdomain."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='')
         psd = ParsedSubdomain(
             archi_id='banking',
             name='Banking',
@@ -546,7 +546,7 @@ class TestAssignSubdomains:
 
     def test_unassigned_system_not_placed_via_manual_override(self):
         """manual_overrides must not assign a subdomain to an unassigned (domain='') system."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='')
         psd = ParsedSubdomain(
             archi_id='banking',
             name='Banking',
@@ -555,7 +555,7 @@ class TestAssignSubdomains:
         )
         subdomains, subdomain_systems = assign_subdomains(
             [sys], [psd],
-            manual_overrides={'EFS': 'banking'},
+            manual_overrides={'ERP': 'banking'},
         )
         assert sys.subdomain == '', 'unassigned system must not receive a subdomain via override'
         assert subdomains == []
@@ -563,21 +563,21 @@ class TestAssignSubdomains:
 
     def test_collision_guard_system_same_name_as_subdomain(self):
         """System whose c4_id equals a subdomain c4_id gets auto-assigned to that subdomain."""
-        # Mirrors real-world: system "AIM" and subdomain folder "AIM" → both make_id → 'aim'
-        sys = System(c4_id='aim', name='AIM', archi_id='sys-aim', domain='channels')
+        # Name clash: system "BPM" and subdomain folder "BPM" → both make_id → 'bpm'
+        sys = System(c4_id='bpm', name='BPM', archi_id='sys-bpm', domain='channels')
         psd = ParsedSubdomain(
-            archi_id='aim',
-            name='AIM',
+            archi_id='bpm',
+            name='BPM',
             domain_folder='channels',
             component_ids=[],  # system NOT in component_ids (no folder membership)
         )
         subdomains, subdomain_systems = assign_subdomains([sys], [psd])
-        assert sys.subdomain == 'aim', 'collision guard must assign system to matching subdomain'
+        assert sys.subdomain == 'bpm', 'collision guard must assign system to matching subdomain'
         assert len(subdomains) == 1
-        assert subdomains[0].c4_id == 'aim'
-        assert 'aim' in subdomains[0].system_ids
-        assert ('channels', 'aim') in subdomain_systems
-        assert 'aim' in subdomain_systems[('channels', 'aim')]
+        assert subdomains[0].c4_id == 'bpm'
+        assert 'bpm' in subdomains[0].system_ids
+        assert ('channels', 'bpm') in subdomain_systems
+        assert 'bpm' in subdomain_systems[('channels', 'bpm')]
 
     def test_collision_guard_only_same_domain(self):
         """Collision guard must NOT fire across different domains."""
@@ -594,20 +594,20 @@ class TestAssignSubdomains:
 
     def test_collision_guard_skipped_when_already_assigned(self):
         """Collision guard must not re-assign a system that already has a subdomain."""
-        sys = System(c4_id='aim', name='AIM', archi_id='sys-aim', domain='channels')
+        sys = System(c4_id='bpm', name='BPM', archi_id='sys-bpm', domain='channels')
         psd_banking = ParsedSubdomain(
             archi_id='banking',
             name='Banking',
             domain_folder='channels',
-            component_ids=['sys-aim'],  # folder membership → assigned via normal path
+            component_ids=['sys-bpm'],  # folder membership → assigned via normal path
         )
-        psd_aim = ParsedSubdomain(
-            archi_id='aim',
-            name='AIM',
+        psd_bpm = ParsedSubdomain(
+            archi_id='bpm',
+            name='BPM',
             domain_folder='channels',
             component_ids=[],
         )
-        subdomains, _ = assign_subdomains([sys], [psd_banking, psd_aim])
+        subdomains, _ = assign_subdomains([sys], [psd_banking, psd_bpm])
         assert sys.subdomain == 'banking', 'normal assignment must not be overwritten by collision guard'
 
     def test_subsystem_fallback_basic(self):
@@ -615,8 +615,8 @@ class TestAssignSubdomains:
         sub1 = Subsystem(c4_id='sub-a', name='Sub A', archi_id='sub-archi-1')
         sub2 = Subsystem(c4_id='sub-b', name='Sub B', archi_id='sub-archi-2')
         sys = System(
-            c4_id='efs',
-            name='EFS',
+            c4_id='erp',
+            name='ERP',
             archi_id='sys-not-in-any-subdomain',
             domain='channels',
             subsystems=[sub1, sub2],
@@ -632,7 +632,7 @@ class TestAssignSubdomains:
             'system whose own archi_id is absent must be assigned via subsystem archi_ids'
         )
         assert len(subdomains) == 1
-        assert 'efs' in subdomain_systems.get(('channels', 'banking'), [])
+        assert 'erp' in subdomain_systems.get(('channels', 'banking'), [])
 
     def test_subsystem_fallback_majority_vote(self):
         """When subsystems point to two subdomains, the one with more hits wins."""
@@ -643,8 +643,8 @@ class TestAssignSubdomains:
             Subsystem(c4_id='s3', name='S3', archi_id='sa3'),
         ]
         sys = System(
-            c4_id='efs',
-            name='EFS',
+            c4_id='erp',
+            name='ERP',
             archi_id='sys-no-match',
             domain='channels',
             subsystems=subs,
@@ -665,7 +665,7 @@ class TestAssignSubdomains:
         assert sys.subdomain == 'payments', (
             'majority-vote must pick the subdomain with the most subsystem hits'
         )
-        assert 'efs' in subdomain_systems.get(('channels', 'payments'), [])
+        assert 'erp' in subdomain_systems.get(('channels', 'payments'), [])
 
     def test_subsystem_fallback_tie_break_alphabetical(self):
         """When subsystem vote is tied, the subdomain with the lower archi_id wins."""
@@ -674,8 +674,8 @@ class TestAssignSubdomains:
             Subsystem(c4_id='s2', name='S2', archi_id='sa2'),
         ]
         sys = System(
-            c4_id='efs',
-            name='EFS',
+            c4_id='erp',
+            name='ERP',
             archi_id='sys-no-match',
             domain='channels',
             subsystems=subs,
@@ -696,7 +696,7 @@ class TestAssignSubdomains:
         assert sys.subdomain == 'alpha', (
             'on equal vote counts, alphabetically earlier subdomain archi_id must win'
         )
-        assert 'efs' in subdomain_systems.get(('channels', 'alpha'), [])
+        assert 'erp' in subdomain_systems.get(('channels', 'alpha'), [])
 
 
 # ── _build_subdomain_lookup ────────────────────────────────────────────
@@ -736,7 +736,7 @@ class TestBuildSubdomainLookup:
 class TestAssignSubdomainByFolder:
     def test_match_by_primary_archi_id(self):
         """System matched by its own archi_id in the same domain."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         psd = ParsedSubdomain(archi_id='banking', name='Banking', domain_folder='channels', component_ids=['sys-1'])
         archi_to_psds, _ = _build_subdomain_lookup([psd])
         result = _assign_subdomain_by_folder(sys, archi_to_psds)
@@ -744,7 +744,7 @@ class TestAssignSubdomainByFolder:
 
     def test_match_by_extra_archi_id(self):
         """System matched by extra_archi_ids when primary doesn't match."""
-        sys = System(c4_id='efs', name='EFS', archi_id='no-match', extra_archi_ids=['sys-dup'], domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='no-match', extra_archi_ids=['sys-dup'], domain='channels')
         psd = ParsedSubdomain(archi_id='payments', name='Payments', domain_folder='channels', component_ids=['sys-dup'])
         archi_to_psds, _ = _build_subdomain_lookup([psd])
         result = _assign_subdomain_by_folder(sys, archi_to_psds)
@@ -752,7 +752,7 @@ class TestAssignSubdomainByFolder:
 
     def test_no_match_returns_none(self):
         """No matching archi_id → returns None."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
         psd = ParsedSubdomain(archi_id='banking', name='Banking', domain_folder='channels', component_ids=['other'])
         archi_to_psds, _ = _build_subdomain_lookup([psd])
         result = _assign_subdomain_by_folder(sys, archi_to_psds)
@@ -760,7 +760,7 @@ class TestAssignSubdomainByFolder:
 
     def test_foreign_domain_not_matched(self):
         """Candidate in a different domain is skipped."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='products')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='products')
         psd = ParsedSubdomain(archi_id='retail', name='Retail', domain_folder='channels', component_ids=['sys-1'])
         archi_to_psds, _ = _build_subdomain_lookup([psd])
         result = _assign_subdomain_by_folder(sys, archi_to_psds)
@@ -777,7 +777,7 @@ class TestAssignSubdomainByMajorityVote:
             Subsystem(c4_id='s2', name='S2', archi_id='sa2'),
             Subsystem(c4_id='s3', name='S3', archi_id='sa3'),
         ]
-        sys = System(c4_id='efs', name='EFS', archi_id='no-match', domain='channels', subsystems=subs)
+        sys = System(c4_id='erp', name='ERP', archi_id='no-match', domain='channels', subsystems=subs)
         psd_pay = ParsedSubdomain(
             archi_id='payments', name='Payments', domain_folder='channels', component_ids=['sa1', 'sa2'],
         )
@@ -792,7 +792,7 @@ class TestAssignSubdomainByMajorityVote:
             Subsystem(c4_id='s1', name='S1', archi_id='sa1'),
             Subsystem(c4_id='s2', name='S2', archi_id='sa2'),
         ]
-        sys = System(c4_id='efs', name='EFS', archi_id='no-match', domain='channels', subsystems=subs)
+        sys = System(c4_id='erp', name='ERP', archi_id='no-match', domain='channels', subsystems=subs)
         psd_b = ParsedSubdomain(archi_id='beta', name='Beta', domain_folder='channels', component_ids=['sa1'])
         psd_a = ParsedSubdomain(archi_id='alpha', name='Alpha', domain_folder='channels', component_ids=['sa2'])
         archi_to_psds, _ = _build_subdomain_lookup([psd_b, psd_a])
@@ -801,14 +801,14 @@ class TestAssignSubdomainByMajorityVote:
 
     def test_no_subsystems_returns_none(self):
         """System without subsystems → returns None."""
-        sys = System(c4_id='efs', name='EFS', archi_id='no-match', domain='channels')
+        sys = System(c4_id='erp', name='ERP', archi_id='no-match', domain='channels')
         result = _assign_subdomain_by_majority_vote(sys, {})
         assert result is None
 
     def test_foreign_domain_subsystems_ignored(self):
         """Subsystem hits in a foreign domain are not counted."""
         subs = [Subsystem(c4_id='s1', name='S1', archi_id='sa1')]
-        sys = System(c4_id='efs', name='EFS', archi_id='no-match', domain='products', subsystems=subs)
+        sys = System(c4_id='erp', name='ERP', archi_id='no-match', domain='products', subsystems=subs)
         psd = ParsedSubdomain(archi_id='banking', name='Banking', domain_folder='channels', component_ids=['sa1'])
         archi_to_psds, _ = _build_subdomain_lookup([psd])
         result = _assign_subdomain_by_majority_vote(sys, archi_to_psds)
@@ -820,21 +820,21 @@ class TestAssignSubdomainByMajorityVote:
 class TestApplyCollisionGuard:
     def test_collision_guard_assigns_matching_system(self):
         """System whose c4_id equals a subdomain c4_id gets auto-assigned."""
-        sys = System(c4_id='aim', name='AIM', archi_id='sys-aim', domain='channels')
-        psd = ParsedSubdomain(archi_id='aim', name='AIM', domain_folder='channels', component_ids=[])
+        sys = System(c4_id='bpm', name='BPM', archi_id='sys-bpm', domain='channels')
+        psd = ParsedSubdomain(archi_id='bpm', name='BPM', domain_folder='channels', component_ids=[])
         _, sd_id_to_psd = _build_subdomain_lookup([psd])
         subdomains_by_key: dict[tuple[str, str], Subdomain] = {}
         subdomain_systems: dict[tuple[str, str], list[str]] = {}
         _apply_collision_guard([sys], [psd], sd_id_to_psd, subdomains_by_key, subdomain_systems)
-        assert sys.subdomain == 'aim'
-        assert ('channels', 'aim') in subdomains_by_key
-        assert 'aim' in subdomain_systems[('channels', 'aim')]
+        assert sys.subdomain == 'bpm'
+        assert ('channels', 'bpm') in subdomains_by_key
+        assert 'bpm' in subdomain_systems[('channels', 'bpm')]
 
     def test_collision_guard_skips_already_assigned(self):
         """System that already has a subdomain is not re-assigned."""
-        sys = System(c4_id='aim', name='AIM', archi_id='sys-aim', domain='channels')
+        sys = System(c4_id='bpm', name='BPM', archi_id='sys-bpm', domain='channels')
         sys.subdomain = 'banking'
-        psd = ParsedSubdomain(archi_id='aim', name='AIM', domain_folder='channels', component_ids=[])
+        psd = ParsedSubdomain(archi_id='bpm', name='BPM', domain_folder='channels', component_ids=[])
         _, sd_id_to_psd = _build_subdomain_lookup([psd])
         subdomains_by_key: dict[tuple[str, str], Subdomain] = {}
         subdomain_systems: dict[tuple[str, str], list[str]] = {}
@@ -857,26 +857,26 @@ class TestApplyCollisionGuard:
 class TestApplyDomainPrefixSubdomain:
     def test_integration_path_includes_subdomain(self):
         """Integration source/target paths include subdomain when assigned."""
-        intg = Integration(source_path='efs', target_path='crm', name='flow', rel_type='')
-        sys_domain = {'efs': 'channels', 'crm': 'customer_service'}
-        sys_subdomain = {'efs': 'banking'}
+        intg = Integration(source_path='erp', target_path='crm', name='flow', rel_type='')
+        sys_domain = {'erp': 'channels', 'crm': 'customer_service'}
+        sys_subdomain = {'erp': 'banking'}
         apply_domain_prefix([intg], [], sys_domain, sys_subdomain)
-        assert intg.source_path == 'channels.banking.efs'
+        assert intg.source_path == 'channels.banking.erp'
         assert intg.target_path == 'customer_service.crm'  # no subdomain
 
     def test_data_access_path_includes_subdomain(self):
-        da = DataAccess(system_path='efs', entity_id='de_account', name='')
-        sys_domain = {'efs': 'channels'}
-        sys_subdomain = {'efs': 'banking'}
+        da = DataAccess(system_path='erp', entity_id='de_account', name='')
+        sys_domain = {'erp': 'channels'}
+        sys_subdomain = {'erp': 'banking'}
         apply_domain_prefix([], [da], sys_domain, sys_subdomain)
-        assert da.system_path == 'channels.banking.efs'
+        assert da.system_path == 'channels.banking.erp'
 
     def test_no_subdomain_unchanged(self):
         """Without sys_subdomain parameter, behavior is unchanged."""
-        intg = Integration(source_path='efs', target_path='crm', name='', rel_type='')
-        sys_domain = {'efs': 'channels', 'crm': 'products'}
+        intg = Integration(source_path='erp', target_path='crm', name='', rel_type='')
+        sys_domain = {'erp': 'channels', 'crm': 'products'}
         apply_domain_prefix([intg], [], sys_domain)
-        assert intg.source_path == 'channels.efs'
+        assert intg.source_path == 'channels.erp'
         assert intg.target_path == 'products.crm'
 
 
@@ -884,32 +884,32 @@ class TestApplyDomainPrefixSubdomain:
 
 class TestBuildArchiToC4MapSubdomain:
     def test_system_path_includes_subdomain(self):
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      domain='channels', subdomain='banking')
-        result = build_archi_to_c4_map([sys], {'efs': 'channels'},
-                                       sys_subdomain={'efs': 'banking'})
-        assert result['sys-1'] == 'channels.banking.efs'
+        result = build_archi_to_c4_map([sys], {'erp': 'channels'},
+                                       sys_subdomain={'erp': 'banking'})
+        assert result['sys-1'] == 'channels.banking.erp'
 
     def test_subsystem_path_inherits_subdomain(self):
-        sub = Subsystem(c4_id='core', name='EFS.Core', archi_id='sub-1')
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sub = Subsystem(c4_id='core', name='ERP.Core', archi_id='sub-1')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], domain='channels', subdomain='banking')
-        result = build_archi_to_c4_map([sys], {'efs': 'channels'},
-                                       sys_subdomain={'efs': 'banking'})
-        assert result['sub-1'] == 'channels.banking.efs.core'
+        result = build_archi_to_c4_map([sys], {'erp': 'channels'},
+                                       sys_subdomain={'erp': 'banking'})
+        assert result['sub-1'] == 'channels.banking.erp.core'
 
     def test_function_path_inherits_subdomain(self):
         fn = AppFunction(archi_id='fn-1', name='DoStuff', c4_id='do_stuff')
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      functions=[fn], domain='channels', subdomain='banking')
-        result = build_archi_to_c4_map([sys], {'efs': 'channels'},
-                                       sys_subdomain={'efs': 'banking'})
-        assert result['fn-1'] == 'channels.banking.efs.do_stuff'
+        result = build_archi_to_c4_map([sys], {'erp': 'channels'},
+                                       sys_subdomain={'erp': 'banking'})
+        assert result['fn-1'] == 'channels.banking.erp.do_stuff'
 
     def test_no_subdomain_unchanged(self):
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1', domain='channels')
-        result = build_archi_to_c4_map([sys], {'efs': 'channels'})
-        assert result['sys-1'] == 'channels.efs'
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1', domain='channels')
+        result = build_archi_to_c4_map([sys], {'erp': 'channels'})
+        assert result['sys-1'] == 'channels.erp'
 
 
 # ── enrich_deployment_from_visual_nesting ────────────────────────────────

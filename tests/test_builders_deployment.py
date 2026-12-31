@@ -147,7 +147,7 @@ class TestDeploymentMap:
     def test_realization_app_to_node(self):
         """RealizationRelationship App→Node creates mapping."""
         systems = [
-            System(c4_id='efs', name='EFS', archi_id='ac-1'),
+            System(c4_id='erp', name='ERP', archi_id='ac-1'),
         ]
         nodes = [
             DeploymentNode(c4_id='server_1', name='Server 1', archi_id='n-1',
@@ -160,19 +160,19 @@ class TestDeploymentMap:
                 target_type='ApplicationComponent', target_id='ac-1',
             ),
         ]
-        result = build_deployment_map(systems, nodes, rels, DeploymentMappingContext(sys_domain={'efs': 'channels'}))
+        result = build_deployment_map(systems, nodes, rels, DeploymentMappingContext(sys_domain={'erp': 'channels'}))
         assert len(result) == 1
-        assert result[0] == ('channels.efs', 'server_1')
+        assert result[0] == ('channels.erp', 'server_1')
 
     def test_no_tech_elements(self):
         """Empty deployment_nodes → empty mapping."""
-        systems = [System(c4_id='efs', name='EFS', archi_id='ac-1')]
-        result = build_deployment_map(systems, [], [], DeploymentMappingContext(sys_domain={'efs': 'channels'}))
+        systems = [System(c4_id='erp', name='ERP', archi_id='ac-1')]
+        result = build_deployment_map(systems, [], [], DeploymentMappingContext(sys_domain={'erp': 'channels'}))
         assert result == []
 
     def test_dedup_pairs(self):
         """Same (app, node) pair from multiple rels → only one mapping."""
-        systems = [System(c4_id='efs', name='EFS', archi_id='ac-1')]
+        systems = [System(c4_id='erp', name='ERP', archi_id='ac-1')]
         nodes = [
             DeploymentNode(c4_id='srv', name='Srv', archi_id='n-1', tech_type='Node'),
         ]
@@ -188,12 +188,12 @@ class TestDeploymentMap:
                 target_type='Node', target_id='n-1',
             ),
         ]
-        result = build_deployment_map(systems, nodes, rels, DeploymentMappingContext(sys_domain={'efs': 'channels'}))
+        result = build_deployment_map(systems, nodes, rels, DeploymentMappingContext(sys_domain={'erp': 'channels'}))
         assert len(result) == 1
 
     def test_nested_node_qualified_path(self):
         """Nested deployment node gets parent.child path in mapping."""
-        systems = [System(c4_id='efs', name='EFS', archi_id='ac-1')]
+        systems = [System(c4_id='erp', name='ERP', archi_id='ac-1')]
         child = DeploymentNode(c4_id='pg', name='PostgreSQL', archi_id='sw-1',
                                tech_type='SystemSoftware', kind='infraSoftware')
         parent = DeploymentNode(c4_id='srv', name='Server', archi_id='n-1',
@@ -205,14 +205,14 @@ class TestDeploymentMap:
                 target_type='SystemSoftware', target_id='sw-1',
             ),
         ]
-        result = build_deployment_map(systems, [parent], rels, DeploymentMappingContext(sys_domain={'efs': 'channels'}))
+        result = build_deployment_map(systems, [parent], rels, DeploymentMappingContext(sys_domain={'erp': 'channels'}))
         assert len(result) == 1
-        assert result[0] == ('channels.efs', 'srv.pg')
+        assert result[0] == ('channels.erp', 'srv.pg')
 
     def test_system_with_subdomain_includes_subdomain_in_path(self):
         """System assigned to subdomain gets domain.subdomain.system path."""
         systems = [
-            System(c4_id='efs', name='EFS', archi_id='ac-1'),
+            System(c4_id='erp', name='ERP', archi_id='ac-1'),
         ]
         nodes = [
             DeploymentNode(c4_id='srv', name='Server', archi_id='n-1', tech_type='Node'),
@@ -226,15 +226,15 @@ class TestDeploymentMap:
         ]
         result = build_deployment_map(
             systems, nodes, rels,
-            DeploymentMappingContext(sys_domain={'efs': 'channels'}, sys_subdomain={'efs': 'retail'}),
+            DeploymentMappingContext(sys_domain={'erp': 'channels'}, sys_subdomain={'erp': 'retail'}),
         )
         assert len(result) == 1
-        assert result[0] == ('channels.retail.efs', 'srv')
+        assert result[0] == ('channels.retail.erp', 'srv')
 
     def test_system_without_subdomain_unaffected_when_subdomain_dict_provided(self):
         """System without subdomain keeps domain.system path even when sys_subdomain passed."""
         systems = [
-            System(c4_id='efs', name='EFS', archi_id='ac-1'),
+            System(c4_id='erp', name='ERP', archi_id='ac-1'),
         ]
         nodes = [
             DeploymentNode(c4_id='srv', name='Server', archi_id='n-1', tech_type='Node'),
@@ -248,16 +248,16 @@ class TestDeploymentMap:
         ]
         result = build_deployment_map(
             systems, nodes, rels,
-            DeploymentMappingContext(sys_domain={'efs': 'channels'}, sys_subdomain={}),
+            DeploymentMappingContext(sys_domain={'erp': 'channels'}, sys_subdomain={}),
         )
         assert len(result) == 1
-        assert result[0] == ('channels.efs', 'srv')
+        assert result[0] == ('channels.erp', 'srv')
 
     def test_subsystem_inherits_subdomain_from_parent_path(self):
         """Subsystem gets domain.subdomain.system.subsystem path."""
         sub = Subsystem(c4_id='core', name='Core', archi_id='sub-1')
         systems = [
-            System(c4_id='efs', name='EFS', archi_id='ac-1', subsystems=[sub]),
+            System(c4_id='erp', name='ERP', archi_id='ac-1', subsystems=[sub]),
         ]
         nodes = [
             DeploymentNode(c4_id='srv', name='Server', archi_id='n-1', tech_type='Node'),
@@ -271,10 +271,10 @@ class TestDeploymentMap:
         ]
         result = build_deployment_map(
             systems, nodes, rels,
-            DeploymentMappingContext(sys_domain={'efs': 'channels'}, sys_subdomain={'efs': 'retail'}),
+            DeploymentMappingContext(sys_domain={'erp': 'channels'}, sys_subdomain={'erp': 'retail'}),
         )
         assert len(result) == 1
-        assert result[0] == ('channels.retail.efs.core', 'srv')
+        assert result[0] == ('channels.retail.erp.core', 'srv')
 
 
 class TestAssignDomainsOverrides:

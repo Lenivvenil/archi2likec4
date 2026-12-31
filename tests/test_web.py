@@ -52,15 +52,15 @@ def _mock_load_data():
         _make_incident('QA-1', 'Critical', 'Системы без домена', 2,
                        affected=[{'name': 'AD'}, {'name': 'Legacy'}]),
         _make_incident('QA-5', 'Medium', 'Системы без документации', 1,
-                       affected=[{'name': 'EFS', 'domain': 'channels'}]),
+                       affected=[{'name': 'ERP', 'domain': 'channels'}]),
     ]
     config = _make_config()
     available_domains = ['channels', 'products', 'platform']
 
     # Mock built object for hierarchy page
     from archi2likec4.models import Subsystem, System
-    sys1 = System(c4_id='efs', name='EFS', archi_id='s1', metadata={}, domain='channels',
-                  subsystems=[Subsystem(c4_id='core', name='EFS.Core', archi_id='sub1', metadata={})])
+    sys1 = System(c4_id='erp', name='ERP', archi_id='s1', metadata={}, domain='channels',
+                  subsystems=[Subsystem(c4_id='core', name='ERP.Core', archi_id='sub1', metadata={})])
     sys2 = System(c4_id='crm', name='CRM', archi_id='s2', metadata={}, domain='products')
 
     mock_built = MagicMock()
@@ -158,7 +158,7 @@ class TestIncidentDetail:
     def test_qa5_detail(self, app_client):
         resp = app_client.get('/incident/QA-5')
         html = resp.data.decode()
-        assert 'EFS' in html
+        assert 'ERP' in html
 
 
 # ── Remediations page tests ─────────────────────────────────────────────
@@ -241,13 +241,13 @@ class TestHierarchy:
     def test_hierarchy_shows_systems(self, app_client):
         resp = app_client.get('/hierarchy')
         html = resp.data.decode()
-        assert 'EFS' in html
+        assert 'ERP' in html
         assert 'CRM' in html
 
     def test_hierarchy_shows_subsystems(self, app_client):
         resp = app_client.get('/hierarchy')
         html = resp.data.decode()
-        assert 'EFS.Core' in html
+        assert 'ERP.Core' in html
 
 
 @pytest.fixture
@@ -256,7 +256,7 @@ def app_client_with_subdomains(tmp_path):
     from archi2likec4 import web
     from archi2likec4.models import Subdomain, System
 
-    sys1 = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+    sys1 = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                   domain='channels', subdomain='retail')
     sys2 = System(c4_id='crm', name='CRM', archi_id='s2', metadata={},
                   domain='channels', subdomain='')
@@ -304,7 +304,7 @@ class TestHierarchySubdomain:
         assert 'Retail Banking' in html
         assert 'retail' in html
         # Both systems should be visible
-        assert 'EFS' in html
+        assert 'ERP' in html
         assert 'CRM' in html
 
     def test_hierarchy_subdomain_structure(self, app_client_with_subdomains):
@@ -312,10 +312,10 @@ class TestHierarchySubdomain:
         html = resp.data.decode()
         # Subdomain header CSS class should be present
         assert 'hier-subdomain' in html
-        # EFS is in subdomain, CRM is not — both visible
-        efs_pos = html.find('EFS')
+        # ERP is in subdomain, CRM is not — both visible
+        erp_pos = html.find('ERP')
         crm_pos = html.find('CRM')
-        assert efs_pos != -1
+        assert erp_pos != -1
         assert crm_pos != -1
 
 

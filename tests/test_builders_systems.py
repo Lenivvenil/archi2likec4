@@ -138,32 +138,32 @@ class TestCollectSystems:
 class TestPromoteSubsystems:
     def test_two_segment_becomes_system(self):
         system_acs: dict[str, AppComponent] = {
-            'EFS': AppComponent(archi_id='efs-1', name='EFS'),
+            'ERP': AppComponent(archi_id='erp-1', name='ERP'),
         }
         extra_ids: dict[str, list[str]] = {}
-        dot_acs = [AppComponent(archi_id='id-2', name='EFS.Card')]
+        dot_acs = [AppComponent(archi_id='id-2', name='ERP.Card')]
         promoted_sub, regular, parent_remap = _promote_subsystems(
-            dot_acs, system_acs, extra_ids, {'EFS': 'EFS'},
+            dot_acs, system_acs, extra_ids, {'ERP': 'ERP'},
         )
-        assert 'EFS.Card' in system_acs
-        assert 'EFS' not in system_acs  # parent removed
+        assert 'ERP.Card' in system_acs
+        assert 'ERP' not in system_acs  # parent removed
         assert len(regular) == 0
         assert len(promoted_sub) == 0
 
     def test_three_segment_becomes_promoted_subsystem(self):
         system_acs: dict[str, AppComponent] = {
-            'EFS': AppComponent(archi_id='efs-1', name='EFS'),
+            'ERP': AppComponent(archi_id='erp-1', name='ERP'),
         }
         extra_ids: dict[str, list[str]] = {}
         dot_acs = [
-            AppComponent(archi_id='id-2', name='EFS.Card'),
-            AppComponent(archi_id='id-3', name='EFS.Card.ODS'),
+            AppComponent(archi_id='id-2', name='ERP.Card'),
+            AppComponent(archi_id='id-3', name='ERP.Card.ODS'),
         ]
         promoted_sub, regular, parent_remap = _promote_subsystems(
-            dot_acs, system_acs, extra_ids, {'EFS': 'EFS'},
+            dot_acs, system_acs, extra_ids, {'ERP': 'ERP'},
         )
         assert len(promoted_sub) == 1
-        assert promoted_sub[0].name == 'EFS.Card.ODS'
+        assert promoted_sub[0].name == 'ERP.Card.ODS'
 
     def test_non_promoted_goes_to_regular(self):
         system_acs: dict[str, AppComponent] = {}
@@ -177,14 +177,14 @@ class TestPromoteSubsystems:
 
     def test_parent_remap_captures_archi_id(self):
         system_acs: dict[str, AppComponent] = {
-            'EFS': AppComponent(archi_id='efs-1', name='EFS'),
+            'ERP': AppComponent(archi_id='erp-1', name='ERP'),
         }
         extra_ids: dict[str, list[str]] = {}
-        dot_acs = [AppComponent(archi_id='id-2', name='EFS.Card')]
+        dot_acs = [AppComponent(archi_id='id-2', name='ERP.Card')]
         _, _, parent_remap = _promote_subsystems(
-            dot_acs, system_acs, extra_ids, {'EFS': 'EFS'},
+            dot_acs, system_acs, extra_ids, {'ERP': 'ERP'},
         )
-        assert parent_remap == {'EFS': 'efs-1'}
+        assert parent_remap == {'ERP': 'erp-1'}
 
 
 # ── _resolve_dot_names ──────────────────────────────────────────────────
@@ -257,7 +257,7 @@ class TestAttachFunctions:
         assert orphans == 1
 
     def test_attach_to_subsystem(self):
-        sub = Subsystem(c4_id='core', name='EFS.Core', archi_id='sub-1')
+        sub = Subsystem(c4_id='core', name='ERP.Core', archi_id='sub-1')
         sys = self._make_system()
         sys.subsystems.append(sub)
         fn = AppFunction(archi_id='fn-1', name='CoreFunc', parent_archi_id='sub-1')
@@ -667,7 +667,7 @@ class TestAttachFunctionsEdgeCases:
 
     def test_reverse_relationship_direction(self):
         """source=AppFunction, target=AppComponent should also resolve parent."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1')
         fn = AppFunction(archi_id='fn-1', name='Process', parent_archi_id='')
         rels = [
             RawRelationship(
@@ -682,7 +682,7 @@ class TestAttachFunctionsEdgeCases:
 
     def test_triple_name_collision_suffix(self):
         """Three functions with same name should produce c4_ids with _2 and _3 suffixes."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1')
         fns = [
             AppFunction(archi_id=f'fn-{i}', name='Action', parent_archi_id='sys-1')
             for i in range(3)
@@ -693,7 +693,7 @@ class TestAttachFunctionsEdgeCases:
 
     def test_unknown_parent_orphan(self):
         """Function with parent_archi_id pointing to unknown system counts as orphan."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1')
         fn = AppFunction(archi_id='fn-1', name='Lost', parent_archi_id='nonexistent-id')
         orphans = attach_functions([sys], [fn])
         assert orphans == 1
@@ -728,9 +728,9 @@ class TestResolveIfaceOwnerByName:
 
     def test_two_part_name_matches_promoted_system(self):
         from archi2likec4.builders.systems import _resolve_iface_owner_by_name
-        sys = System(c4_id='efs_card', name='EFS.Card', archi_id='sys-1')
-        name_to_sys = {'EFS.Card': sys}
-        result = _resolve_iface_owner_by_name('EFS.Card.API', name_to_sys, {})
+        sys = System(c4_id='erp_card', name='ERP.Card', archi_id='sys-1')
+        name_to_sys = {'ERP.Card': sys}
+        result = _resolve_iface_owner_by_name('ERP.Card.API', name_to_sys, {})
         assert result == (sys, None)
 
     def test_single_part_name_matches_system(self):
@@ -818,10 +818,10 @@ class TestAttachInterfacesEdgeCases:
 
     def test_promoted_system_name_fallback(self):
         """Interface with dot-name matching a promoted system (dot name in name_to_sys)."""
-        sys = System(c4_id='efs_card', name='EFS.Card_Service', archi_id='sys-1')
-        iface = AppInterface(archi_id='iface-1', name='EFS.Card_Service.Endpoint', documentation='')
+        sys = System(c4_id='erp_card', name='ERP.Card_Service', archi_id='sys-1')
+        iface = AppInterface(archi_id='iface-1', name='ERP.Card_Service.Endpoint', documentation='')
         result = attach_interfaces([sys], [iface], [])
-        assert result['iface-1'] == 'efs_card'
+        assert result['iface-1'] == 'erp_card'
 
     def test_single_part_name_resolved_to_system(self):
         """Interface with a single-part name matching a system resolves correctly."""

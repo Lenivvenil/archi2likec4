@@ -150,13 +150,13 @@ class TestParseApplicationInterfaces:
         app_dir.mkdir()
         _write_component(
             app_dir / 'ApplicationInterface_xyz.xml',
-            archi_id='iface-1', name='EFS.API',
-            documentation='http://api.efs.com',
+            archi_id='iface-1', name='ERP.API',
+            documentation='https://erp.example.com/api',
         )
         result = parse_application_interfaces(tmp_path)
         assert len(result) == 1
-        assert result[0].name == 'EFS.API'
-        assert result[0].documentation == 'http://api.efs.com'
+        assert result[0].name == 'ERP.API'
+        assert result[0].documentation == 'https://erp.example.com/api'
 
 
 # ── parse_data_objects ───────────────────────────────────────────────────
@@ -196,7 +196,7 @@ class TestParseApplicationFunctions:
         sys_dir.mkdir(parents=True)
         _write_component(
             sys_dir / 'ApplicationComponent_sys1.xml',
-            archi_id='sys-1', name='EFS',
+            archi_id='sys-1', name='ERP',
         )
         _write_component(
             sys_dir / 'ApplicationFunction_fn1.xml',

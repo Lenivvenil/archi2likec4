@@ -16,15 +16,15 @@ from archi2likec4.models import (
 
 class TestGenerateDomainC4:
     def test_basic_structure(self):
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
-                     metadata={'ci': 'CI-1', 'full_name': 'EFS'})
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
+                     metadata={'ci': 'CI-1', 'full_name': 'ERP'})
         result = generate_domain_c4('channels', 'Channels', [sys])
         assert "channels = domain 'Channels'" in result
-        assert "efs = system 'EFS'" in result
+        assert "erp = system 'ERP'" in result
         assert 'model {' in result
 
     def test_system_metadata(self):
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      metadata={'ci': 'CI-42'})
         result = generate_domain_c4('channels', 'Channels', [sys])
         assert "archi_id 'sys-1'" in result
@@ -46,8 +46,8 @@ class TestGenerateDomainC4:
 
     def test_domain_file_contains_subdomain_block(self):
         sd = Subdomain(c4_id='payments', name='Payments', domain_id='channels',
-                       system_ids=['efs'])
-        sys = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+                       system_ids=['erp'])
+        sys = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                      subdomain='payments')
         result = generate_domain_c4('channels', 'Channels', [sys], subdomains=[sd])
         assert "payments = subdomain 'Payments'" in result
@@ -55,19 +55,19 @@ class TestGenerateDomainC4:
 
     def test_system_nested_in_subdomain(self):
         sd = Subdomain(c4_id='payments', name='Payments', domain_id='channels',
-                       system_ids=['efs'])
-        sys = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+                       system_ids=['erp'])
+        sys = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                      subdomain='payments')
         result = generate_domain_c4('channels', 'Channels', [sys], subdomains=[sd])
         # system block should come after subdomain opening
         idx_sd = result.index("payments = subdomain")
-        idx_sys = result.index("efs = system")
+        idx_sys = result.index("erp = system")
         assert idx_sd < idx_sys
 
     def test_system_without_subdomain_at_domain_root(self):
         sd = Subdomain(c4_id='payments', name='Payments', domain_id='channels',
-                       system_ids=['efs'])
-        sys_in_sd = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+                       system_ids=['erp'])
+        sys_in_sd = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                            subdomain='payments')
         sys_no_sd = System(c4_id='crm', name='CRM', archi_id='s2', metadata={},
                            subdomain='')
@@ -75,7 +75,7 @@ class TestGenerateDomainC4:
                                     subdomains=[sd])
         # CRM should be present and not inside subdomain block
         assert "crm = system 'CRM'" in result
-        # EFS inside subdomain
+        # ERP inside subdomain
         assert "payments = subdomain" in result
         idx_sd_close = result.index('    }')
         idx_crm = result.index("crm = system")
@@ -84,7 +84,7 @@ class TestGenerateDomainC4:
 
     def test_system_with_documentation(self):
         # Covers _render_system documentation branch (lines 23-26)
-        sys = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+        sys = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                      documentation='An enterprise file system')
         result = generate_domain_c4('channels', 'Channels', [sys])
         assert "description 'An enterprise file system'" in result
@@ -92,21 +92,21 @@ class TestGenerateDomainC4:
     def test_system_long_documentation_truncated(self):
         # Covers _render_system documentation truncation (lines 24-25)
         long_doc = 'z' * 600
-        sys = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+        sys = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                      documentation=long_doc)
         result = generate_domain_c4('channels', 'Channels', [sys])
         assert '...' in result
 
     def test_system_with_links(self):
         # Covers _render_system links (line 28)
-        sys = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+        sys = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                      links=[('https://docs.example.com', 'Docs')])
         result = generate_domain_c4('channels', 'Channels', [sys])
         assert 'https://docs.example.com' in result
 
     def test_system_with_api_interfaces(self):
         # Covers _render_system api_interfaces (lines 34-35)
-        sys = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+        sys = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                      api_interfaces=['REST', 'gRPC'])
         result = generate_domain_c4('channels', 'Channels', [sys])
         assert 'api_interfaces' in result
@@ -117,8 +117,8 @@ class TestGenerateDomainC4:
         sd_empty = Subdomain(c4_id='empty_sd', name='EmptySD', domain_id='channels',
                              system_ids=[])
         sd_full = Subdomain(c4_id='payments', name='Payments', domain_id='channels',
-                            system_ids=['efs'])
-        sys = System(c4_id='efs', name='EFS', archi_id='s1', metadata={},
+                            system_ids=['erp'])
+        sys = System(c4_id='erp', name='ERP', archi_id='s1', metadata={},
                      subdomain='payments')
         result = generate_domain_c4('channels', 'Channels', [sys],
                                     subdomains=[sd_empty, sd_full])
@@ -130,55 +130,55 @@ class TestGenerateDomainC4:
 
 class TestGenerateSystemDetailC4:
     def test_extend_block(self):
-        sub = Subsystem(c4_id='core', name='EFS.Core', archi_id='sub-1', metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sub = Subsystem(c4_id='core', name='ERP.Core', archi_id='sub-1', metadata={})
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={})
         result = generate_system_detail_c4('channels', sys)
-        assert 'extend channels.efs {' in result
-        assert "core = subsystem 'EFS.Core'" in result
+        assert 'extend channels.erp {' in result
+        assert "core = subsystem 'ERP.Core'" in result
 
     def test_detail_view(self):
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[], functions=[], metadata={})
         # Need at least something to generate
         fn = AppFunction(archi_id='fn-1', name='DoStuff', c4_id='do_stuff')
         sys.functions.append(fn)
         result = generate_system_detail_c4('channels', sys)
-        assert 'view efs_detail of channels.efs' in result
-        assert "title 'EFS'" in result
+        assert 'view erp_detail of channels.erp' in result
+        assert "title 'ERP'" in result
         assert 'include *' in result
 
     def test_appfunctions_rendered(self):
         fn = AppFunction(archi_id='fn-1', name='CreateAccount', c4_id='create_account',
                          documentation='Creates a new account')
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      functions=[fn], metadata={})
         result = generate_system_detail_c4('channels', sys)
         assert "create_account = appFunction 'CreateAccount'" in result
         assert "description 'Creates a new account'" in result
 
     def test_extend_path_includes_subdomain(self):
-        sub = Subsystem(c4_id='core', name='EFS.Core', archi_id='sub-1', metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sub = Subsystem(c4_id='core', name='ERP.Core', archi_id='sub-1', metadata={})
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={}, subdomain='payments')
         result = generate_system_detail_c4('channels', sys)
-        assert 'extend channels.payments.efs {' in result
-        assert 'view efs_detail of channels.payments.efs' in result
+        assert 'extend channels.payments.erp {' in result
+        assert 'view erp_detail of channels.payments.erp' in result
 
     def test_extend_path_without_subdomain(self):
-        sub = Subsystem(c4_id='core', name='EFS.Core', archi_id='sub-1', metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sub = Subsystem(c4_id='core', name='ERP.Core', archi_id='sub-1', metadata={})
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={}, subdomain='')
         result = generate_system_detail_c4('channels', sys)
-        assert 'extend channels.efs {' in result
-        assert 'view efs_detail of channels.efs' in result
+        assert 'extend channels.erp {' in result
+        assert 'view erp_detail of channels.erp' in result
 
     def test_appfunction_long_doc_truncated(self):
         # Covers _render_appfunction truncation branch (line 18)
         long_doc = 'x' * 400
         fn = AppFunction(archi_id='fn-1', name='DoStuff', c4_id='do_stuff',
                          documentation=long_doc)
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      functions=[fn], metadata={})
         result = generate_system_detail_c4('channels', sys)
         assert '...' in result
@@ -188,7 +188,7 @@ class TestGenerateSystemDetailC4:
         sub = Subsystem(c4_id='core', name='Core', archi_id='sub-1',
                         tags=['internal'], documentation='A core subsystem',
                         metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={})
         result = generate_system_detail_c4('channels', sys)
         assert '#internal' in result
@@ -199,7 +199,7 @@ class TestGenerateSystemDetailC4:
         long_doc = 'y' * 600
         sub = Subsystem(c4_id='core', name='Core', archi_id='sub-1',
                         documentation=long_doc, metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={})
         result = generate_system_detail_c4('channels', sys)
         assert '...' in result
@@ -208,7 +208,7 @@ class TestGenerateSystemDetailC4:
         # Covers _render_subsystem links (line 45)
         sub = Subsystem(c4_id='core', name='Core', archi_id='sub-1',
                         links=[('https://wiki.example.com', 'Wiki')], metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={})
         result = generate_system_detail_c4('channels', sys)
         assert 'https://wiki.example.com' in result
@@ -217,7 +217,7 @@ class TestGenerateSystemDetailC4:
         # Covers _render_subsystem metadata loop (line 49)
         sub = Subsystem(c4_id='core', name='Core', archi_id='sub-1',
                         metadata={'ci': 'CI-10', 'team': 'platform'})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={})
         result = generate_system_detail_c4('channels', sys)
         assert "ci 'CI-10'" in result
@@ -227,24 +227,24 @@ class TestGenerateSystemDetailC4:
         fn = AppFunction(archi_id='fn-1', name='DoWork', c4_id='do_work')
         sub = Subsystem(c4_id='core', name='Core', archi_id='sub-1',
                         functions=[fn], metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={})
         result = generate_system_detail_c4('channels', sys)
         assert "do_work = appFunction 'DoWork'" in result
 
     def test_outgoing_relationships_rendered(self):
         sub = Subsystem(c4_id='core', name='Core', archi_id='sub-1', metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={})
         outgoing = [
-            Integration(source_path='channels.efs', target_path='products.abs',
+            Integration(source_path='channels.erp', target_path='products.abs',
                         name='Payment flow', rel_type=''),
-            Integration(source_path='channels.efs', target_path='platform.esb',
+            Integration(source_path='channels.erp', target_path='platform.esb',
                         name='', rel_type=''),
         ]
         result = generate_system_detail_c4('channels', sys, outgoing=outgoing)
-        assert "channels.efs -> products.abs 'Payment flow'" in result
-        assert 'channels.efs -> platform.esb' in result
+        assert "channels.erp -> products.abs 'Payment flow'" in result
+        assert 'channels.erp -> platform.esb' in result
         # Relationships should be outside the extend block
         lines = result.split('\n')
         extend_close_idx = next(i for i, line in enumerate(lines) if line.strip() == '}' and i > 3)
@@ -253,19 +253,19 @@ class TestGenerateSystemDetailC4:
 
     def test_no_outgoing_relationships(self):
         sub = Subsystem(c4_id='core', name='Core', archi_id='sub-1', metadata={})
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[sub], metadata={})
         result = generate_system_detail_c4('channels', sys, outgoing=None)
         assert '->' not in result
 
     def test_outgoing_only_system(self):
         """System with no subsystems/functions but with outgoing relationships."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1',
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1',
                      subsystems=[], functions=[], metadata={})
         outgoing = [
-            Integration(source_path='channels.efs', target_path='products.abs',
+            Integration(source_path='channels.erp', target_path='products.abs',
                         name='Payment flow', rel_type=''),
         ]
         result = generate_system_detail_c4('channels', sys, outgoing=outgoing)
-        assert 'extend channels.efs {' in result
-        assert "channels.efs -> products.abs 'Payment flow'" in result
+        assert 'extend channels.erp {' in result
+        assert "channels.erp -> products.abs 'Payment flow'" in result

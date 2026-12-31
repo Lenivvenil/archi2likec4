@@ -9,7 +9,7 @@ Post-1.1 ideas and planned improvements. These items are now tracked as [GitHub 
 ### Pydantic config validation
 
 Replace the hand-rolled `config.py` type checks with a Pydantic v2 model. Benefits:
-- Precise error messages with field paths (`promote_children.EFS: expected str, got int`)
+- Precise error messages with field paths (`promote_children.ERP: expected str, got int`)
 - Free JSON Schema export for editor autocompletion
 - Easier to add new fields without forgetting validation
 
