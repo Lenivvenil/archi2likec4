@@ -1,5 +1,5 @@
 views {
-  // System views — функциональная архитектура (L3 → L4 → L5)
+  // System views: functional architecture (L3 → L4 → L5)
   // Drill-down: subsystems + appFunctions + internal/external relationships
 
   view system_corebanking of bank.business.products.core_banking {

@@ -1,7 +1,7 @@
 # Plan: April 2026 Codebase Audit
 
 ## Overview
-Свежий аудит зрелой кодовой базы (1027 тестов, 96.79% coverage, 0 ruff/mypy errors) выявил новые зоны роста: CI/CD не блокирует security findings, тестовые файлы перегружены (до 3237 строк), web.py содержит 377-строчную функцию с 15 routes inline, и отсутствует часть OSS-документации.
+A fresh audit of the mature codebase (1027 tests, 96.79% coverage, 0 ruff/mypy errors) found new areas for growth: CI/CD does not block on security findings, test files are overloaded (up to 3237 lines), web.py contains a 377-line function with 15 inline routes, and part of the OSS documentation is missing.
 
 ## Validation Commands
 - `python -m pytest tests/ -v --tb=short --cov=archi2likec4 --cov-fail-under=85`
@@ -12,12 +12,12 @@
 
 ### Task 1: CI/CD Hardening
 
-Усилить CI pipeline: сделать security scans blocking, добавить Dependabot, настроить upload coverage.
+Strengthen the CI pipeline: make security scans blocking, add Dependabot, set up coverage upload.
 
-- [x] В `.github/workflows/ci.yml`: убрать `continue-on-error: true` у шагов bandit и pip-audit — security findings должны блокировать pipeline
-- [x] Создать `.github/dependabot.yml` с конфигурацией для pip (weekly schedule, auto-merge patch updates)
-- [x] В `.github/workflows/ci.yml`: после шага pytest добавить шаг upload coverage (codecov/codecov-action или артефакт `--cov-report=xml`)
-- [x] В `pyproject.toml`: добавить `--cov-report=xml:coverage.xml` в pytest addopts для генерации XML-отчёта
+- [x] In `.github/workflows/ci.yml`: remove `continue-on-error: true` from the bandit and pip-audit steps. Security findings must block the pipeline
+- [x] Create `.github/dependabot.yml` with configuration for pip (weekly schedule, auto-merge patch updates)
+- [x] In `.github/workflows/ci.yml`: after the pytest step, add a coverage upload step (codecov/codecov-action or a `--cov-report=xml` artifact)
+- [x] In `pyproject.toml`: add `--cov-report=xml:coverage.xml` to the pytest addopts to generate an XML report
 - [x] Add/update tests for the above changes (N/A — CI/CD YAML configs, no unit tests applicable)
 - [x] Mark completed
 
@@ -25,12 +25,12 @@
 
 ### Task 2: Fill Test Coverage Gaps
 
-Добавить тесты для непокрытых утилит и edge cases, чтобы закрыть пробелы до 98%+.
+Add tests for uncovered utilities and edge cases to close the gaps up to 98%+.
 
-- [x] В `tests/test_generators.py`: добавить тесты для `truncate_desc()` из `generators/_common.py` — пустая строка, строка длиннее _MAX_DESC_LEN, строка с newlines, строка ровно на границе
-- [x] В `tests/test_generators.py`: добавить тесты для `render_metadata()` из `generators/_common.py` — пустой metadata dict, metadata с несколькими полями, metadata с None значениями
-- [x] В `tests/test_builders.py`: добавить тесты для `build_comp_c4_path()` из `builders/_paths.py` — простой путь, вложенный путь, путь с promoted parent
-- [x] В `tests/test_builders.py`: добавить тесты для `build_deployment_path_index()` из `builders/_paths.py` — пустой список nodes, nodes с вложенной иерархией
+- [x] In `tests/test_generators.py`: add tests for `truncate_desc()` from `generators/_common.py`: empty string, string longer than _MAX_DESC_LEN, string with newlines, string exactly at the limit
+- [x] In `tests/test_generators.py`: add tests for `render_metadata()` from `generators/_common.py`: empty metadata dict, metadata with several fields, metadata with None values
+- [x] In `tests/test_builders.py`: add tests for `build_comp_c4_path()` from `builders/_paths.py`: simple path, nested path, path with a promoted parent
+- [x] In `tests/test_builders.py`: add tests for `build_deployment_path_index()` from `builders/_paths.py`: empty nodes list, nodes with a nested hierarchy
 - [x] Add/update tests for the above changes
 - [x] Mark completed
 
@@ -38,12 +38,12 @@
 
 ### Task 3: Split Large Test Files
 
-Разбить 3 крупнейших тестовых файла на логические модули для улучшения навигации и параллельного запуска.
+Split the 3 largest test files into logical modules to improve navigation and parallel runs.
 
-- [x] Разбить `tests/test_builders.py` (3237 строк) на: `test_builders_systems.py`, `test_builders_domains.py`, `test_builders_deployment.py`, `test_builders_data.py`, `test_builders_integrations.py`, `test_builders_paths.py` — по одному на builder-модуль
-- [x] Разбить `tests/test_parsers.py` (1967 строк) на: `test_parsers_components.py`, `test_parsers_relationships.py`, `test_parsers_views.py`, `test_parsers_deployment.py` — по логическим блокам parse-функций
-- [x] Разбить `tests/test_generators.py` (1725 строк) на: `test_generators_spec.py`, `test_generators_views.py`, `test_generators_domains.py`, `test_generators_deployment.py`, `test_generators_entities.py` — по generator-модулям
-- [x] Убедиться что общие fixtures/helpers вынесены в `tests/conftest.py` или остались в `tests/helpers.py`
+- [x] Split `tests/test_builders.py` (3237 lines) into: `test_builders_systems.py`, `test_builders_domains.py`, `test_builders_deployment.py`, `test_builders_data.py`, `test_builders_integrations.py`, `test_builders_paths.py`, one per builder module
+- [x] Split `tests/test_parsers.py` (1967 lines) into: `test_parsers_components.py`, `test_parsers_relationships.py`, `test_parsers_views.py`, `test_parsers_deployment.py`, by logical blocks of parse functions
+- [x] Split `tests/test_generators.py` (1725 lines) into: `test_generators_spec.py`, `test_generators_views.py`, `test_generators_domains.py`, `test_generators_deployment.py`, `test_generators_entities.py`, by generator modules
+- [x] Make sure that shared fixtures/helpers are moved to `tests/conftest.py` or stay in `tests/helpers.py`
 - [x] Add/update tests for the above changes
 - [x] Mark completed
 
@@ -51,13 +51,13 @@
 
 ### Task 4: Extract Web Routes from create_app()
 
-Разбить монолитную `create_app()` (377 строк, 15 route handlers) в `web.py` на логические модули.
+Split the monolithic `create_app()` (377 lines, 15 route handlers) in `web.py` into logical modules.
 
-- [x] Создать `archi2likec4/web_routes.py` (или Flask Blueprint): перенести route handlers из `create_app()` — dashboard, incident detail, remediations, hierarchy, assign-domain, promote-system, health
-- [x] В `archi2likec4/web.py`: оставить `create_app()` как тонкий orchestrator — создание app, регистрация blueprint, CSRF middleware, error handlers
-- [x] Перенести CSRF-логику (`_check_csrf`, `_safe_redirect`) в отдельный модуль или оставить в web.py как middleware
-- [x] Обновить `tests/test_web.py` — импорты и fixtures должны работать с новой структурой
-- [x] В `pyproject.toml`: добавить mypy override для `archi2likec4.web_routes` с `disallow_untyped_defs = false` (Flask routes)
+- [x] Create `archi2likec4/web_routes.py` (or a Flask Blueprint): move the route handlers out of `create_app()`: dashboard, incident detail, remediations, hierarchy, assign-domain, promote-system, health
+- [x] In `archi2likec4/web.py`: keep `create_app()` as a thin orchestrator: app creation, blueprint registration, CSRF middleware, error handlers
+- [x] Move the CSRF logic (`_check_csrf`, `_safe_redirect`) to a separate module or keep it in web.py as middleware
+- [x] Update `tests/test_web.py`: imports and fixtures must work with the new structure
+- [x] In `pyproject.toml`: add a mypy override for `archi2likec4.web_routes` with `disallow_untyped_defs = false` (Flask routes)
 - [x] Add/update tests for the above changes (existing tests pass without modification — 56/56)
 - [x] Mark completed
 
@@ -65,11 +65,11 @@
 
 ### Task 5: Hardcoded Values and OSS Documentation
 
-Параметризовать оставшиеся hardcoded значения и добавить OSS-документацию.
+Parameterize the remaining hardcoded values and add OSS documentation.
 
-- [x] В `archi2likec4/builders/systems.py`: заменить hardcoded `'!РАЗБОР'` на `config.trash_folder` с дефолтом `'!РАЗБОР'`; добавить поле `trash_folder: str = '!РАЗБОР'` в `ConvertConfig` (`config.py`)
-- [x] В `pyproject.toml`: добавить upper bounds для зависимостей: `defusedxml>=0.7,<1.0`, `flask>=2.3,<4.0`, `pyyaml>=6.0,<7.0`
-- [x] Создать `SECURITY.md` с политикой responsible disclosure (GitHub Security Advisories)
-- [x] В `pyproject.toml`: добавить classifiers `Environment :: Console` и `Topic :: Software Development :: Code Generators`
-- [x] Add/update tests for the above changes (тест для trash_folder config field + builder behaviour)
+- [x] In `archi2likec4/builders/systems.py`: replace the hardcoded `'!РАЗБОР'` with `config.trash_folder`, default `'!РАЗБОР'`; add the field `trash_folder: str = '!РАЗБОР'` to `ConvertConfig` (`config.py`)
+- [x] In `pyproject.toml`: add upper bounds for dependencies: `defusedxml>=0.7,<1.0`, `flask>=2.3,<4.0`, `pyyaml>=6.0,<7.0`
+- [x] Create `SECURITY.md` with a responsible disclosure policy (GitHub Security Advisories)
+- [x] In `pyproject.toml`: add the classifiers `Environment :: Console` and `Topic :: Software Development :: Code Generators`
+- [x] Add/update tests for the above changes (test for the trash_folder config field + builder behaviour)
 - [x] Mark completed

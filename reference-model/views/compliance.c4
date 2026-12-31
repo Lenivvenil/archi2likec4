@@ -1,8 +1,8 @@
 views {
-  // --- Custom views: произвольные срезы архитектуры ---
-  // См. CUSTOM-VIEWS.md для пошаговой инструкции.
+  // --- Custom views: arbitrary architecture slices ---
+  // See CUSTOM-VIEWS.md for step-by-step instructions.
 
-  // Пример 1: PCI-DSS Scope — для CISO, QSA-аудитора
+  // Example 1: PCI-DSS Scope, for CISO, QSA auditor
   view custom_pci {
     title 'PCI-DSS Scope — Cardholder Data Environment'
     include visa
@@ -30,7 +30,7 @@ views {
     autoLayout TopBottom
   }
 
-  // Пример 2: Data Ownership — для Enterprise Architect, DPO
+  // Example 2: Data Ownership, for Enterprise Architect, DPO
   view custom_data_ownership {
     title 'Data Ownership Map'
     include * where kind is dataObject

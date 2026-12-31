@@ -1,5 +1,5 @@
 model {
-  // --- Data Objects (на уровне enterprise) ---
+  // --- Data Objects (at enterprise level) ---
   extend bank {
     do_customer = dataObject 'Customer Registry' {
       #pii

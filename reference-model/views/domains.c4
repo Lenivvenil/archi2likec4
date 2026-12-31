@@ -1,6 +1,6 @@
 views {
-  // Domain views — интеграционная архитектура конкретного домена
-  // Системы домена + все входящие/исходящие связи с другими доменами
+  // Domain views: integration architecture of a specific domain
+  // Systems of the domain + all incoming/outgoing relationships with other domains
 
   view domain_channels of bank.business.channels {
     title 'Channels — Integration Architecture'

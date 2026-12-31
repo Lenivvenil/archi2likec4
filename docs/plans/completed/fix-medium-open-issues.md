@@ -1,9 +1,9 @@
 # Plan: Fix MEDIUM Open Issues (#19, #27, #29)
 
 ## Overview
-Закрываем три MEDIUM open issue: захардкоженные русские regex-паттерны (#19), 6 модулей
-с отключённой C901 complexity (#27), и захардкоженные цвета/формы/теги в spec.py (#29).
-Все три — tech-debt и code quality без breaking changes в API.
+We close three MEDIUM open issues: hardcoded Russian regex patterns (#19), 6 modules
+with C901 complexity disabled (#27), and hardcoded colors/shapes/tags in spec.py (#29).
+All three are tech debt and code quality without breaking changes in the API.
 
 ## Validation Commands
 - `python -m pytest tests/ -v --tb=short --cov=archi2likec4 --cov-fail-under=85`
@@ -14,31 +14,31 @@
 
 ### Task 1: Move hardcoded Russian regex patterns to config (#19)
 
-В `parsers.py` есть regex паттерны специфичные для русского языка — выносим в конфиг.
+`parsers.py` has regex patterns specific to the Russian language. We move them to the config.
 
-- [x] Найти все `re.compile(...)` паттерны с русскими строками в `archi2likec4/parsers.py`
-- [x] В `archi2likec4/config.py`: добавить поля в `ConvertConfig` для каждого русскоязычного паттерна (например `integration_pattern: str`, `domain_pattern: str`) с дефолтными значениями равными текущим хардкодам
-- [x] Добавить обработку новых полей в `load_config()` в `archi2likec4/config.py`
-- [x] В `archi2likec4/parsers.py`: заменить хардкод на обращение к конфигу; если parsers не имеют доступа к config — передавать паттерны как параметры в функции `parse_*()`
-- [x] Обновить сигнатуры `parse_systems()`, `parse_subdomains()` и т.д. если нужно
-- [x] В `tests/helpers.py`: если `MockConfig` не имеет новых полей — добавить с теми же дефолтами
-- [x] Закоммитить: `refactor: move hardcoded Russian regex patterns to config (#19)`
-- [x] Add/update tests for the above changes (`tests/test_config.py`: тест загрузки паттернов из YAML; `tests/test_parsers.py`: тест с кастомным паттерном)
+- [x] Find all `re.compile(...)` patterns with Russian strings in `archi2likec4/parsers.py`
+- [x] In `archi2likec4/config.py`: add fields to `ConvertConfig` for each Russian-language pattern (for example `integration_pattern: str`, `domain_pattern: str`) with default values equal to the current hardcoded ones
+- [x] Add handling of the new fields to `load_config()` in `archi2likec4/config.py`
+- [x] In `archi2likec4/parsers.py`: replace the hardcoded values with config access; if the parsers have no access to config, pass the patterns as parameters to the `parse_*()` functions
+- [x] Update the signatures of `parse_systems()`, `parse_subdomains()` etc. if needed
+- [x] In `tests/helpers.py`: if `MockConfig` does not have the new fields, add them with the same defaults
+- [x] Commit: `refactor: move hardcoded Russian regex patterns to config (#19)`
+- [x] Add/update tests for the above changes (`tests/test_config.py`: test of loading patterns from YAML; `tests/test_parsers.py`: test with a custom pattern)
 - [x] Mark completed
 
 ---
 
 ### Task 2: Reduce C901 noqa suppressions (#27)
 
-6 из 12 модулей используют `# noqa: C901` — анализируем каждый и рефакторим где возможно.
+6 of 12 modules use `# noqa: C901`. We analyze each one and refactor where possible.
 
-- [x] Найти все `# noqa: C901` в `archi2likec4/` через grep
-- [x] Для каждого: оценить сложность функции и решить — рефакторить (extract helper) или обосновать оставить
-- [x] В `archi2likec4/parsers.py`: если есть C901 функции с явными ветками — извлечь хелперы (target: убрать хотя бы 2 из 6 suppressions)
-- [x] В `archi2likec4/builders/`: аналогично
-- [x] Для оставшихся C901 которые нельзя убрать без breaking change — добавить комментарий объясняющий почему (TODO или justified complexity)
-- [x] Обновить `pyproject.toml` если нужно скорректировать лимиты
-- [x] Закоммитить: `refactor: reduce C901 noqa suppressions, extract helpers in parsers/builders (#27)`
+- [x] Find all `# noqa: C901` in `archi2likec4/` with grep
+- [x] For each one: assess the complexity of the function and decide whether to refactor (extract helper) or justify keeping it
+- [x] In `archi2likec4/parsers.py`: if there are C901 functions with clear branches, extract helpers (target: remove at least 2 of 6 suppressions)
+- [x] In `archi2likec4/builders/`: the same
+- [x] For the remaining C901 that cannot be removed without a breaking change, add a comment explaining why (TODO or justified complexity)
+- [x] Update `pyproject.toml` if the limits need adjusting
+- [x] Commit: `refactor: reduce C901 noqa suppressions, extract helpers in parsers/builders (#27)`
 - [x] Add/update tests for the above changes
 - [x] Mark completed
 
@@ -46,14 +46,14 @@
 
 ### Task 3: Move hardcoded spec colors/shapes/tags to config (#29)
 
-В `spec.py` цвета, формы и теги хардкожены — делаем конфигурируемыми.
+In `spec.py`, colors, shapes and tags are hardcoded. We make them configurable.
 
-- [x] Найти все хардкоды в `archi2likec4/generators/spec.py` — цвета `color =`, формы `shape =`, теги `#tag`
-- [x] В `archi2likec4/config.py`: добавить опциональные поля `spec_colors: dict[str, str]`, `spec_shapes: dict[str, str]`, `spec_tags: list[str]` с дефолтами из текущих хардкодов
-- [x] Добавить обработку в `load_config()` в `archi2likec4/config.py`
-- [x] В `archi2likec4/generators/spec.py`: функция `generate_spec()` принимает `config: ConvertConfig` и использует `config.spec_colors`, `config.spec_shapes`, `config.spec_tags`
-- [x] В `archi2likec4/pipeline.py`: убедиться что `config` передаётся в `generate_spec()`
-- [x] Добавить `'spec_colors', 'spec_shapes', 'spec_tags'` в `_KNOWN_KEYS` в `config.py`
-- [x] Закоммитить: `feat: make spec.py colors, shapes, tags configurable (#29)`
-- [x] Add/update tests for the above changes (`tests/test_generators.py`: тест с кастомными цветами/формами; `tests/test_config.py`: тест загрузки spec настроек)
+- [x] Find all hardcoded values in `archi2likec4/generators/spec.py`: colors `color =`, shapes `shape =`, tags `#tag`
+- [x] In `archi2likec4/config.py`: add the optional fields `spec_colors: dict[str, str]`, `spec_shapes: dict[str, str]`, `spec_tags: list[str]` with defaults from the current hardcoded values
+- [x] Add handling to `load_config()` in `archi2likec4/config.py`
+- [x] In `archi2likec4/generators/spec.py`: the function `generate_spec()` accepts `config: ConvertConfig` and uses `config.spec_colors`, `config.spec_shapes`, `config.spec_tags`
+- [x] In `archi2likec4/pipeline.py`: make sure that `config` is passed to `generate_spec()`
+- [x] Add `'spec_colors', 'spec_shapes', 'spec_tags'` to `_KNOWN_KEYS` in `config.py`
+- [x] Commit: `feat: make spec.py colors, shapes, tags configurable (#29)`
+- [x] Add/update tests for the above changes (`tests/test_generators.py`: test with custom colors/shapes; `tests/test_config.py`: test of loading the spec settings)
 - [x] Mark completed
