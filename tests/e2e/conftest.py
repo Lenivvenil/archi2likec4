@@ -25,7 +25,8 @@ def command() -> list[str]:
 @pytest.fixture
 def workspace(tmp_path: Path) -> Path:
     """A private copy of examples/webshop: the coArchi model and its config."""
-    return Path(shutil.copytree(EXAMPLE, tmp_path / 'webshop'))
+    ignore = shutil.ignore_patterns('output')  # left behind by a manual run in the example directory
+    return Path(shutil.copytree(EXAMPLE, tmp_path / 'webshop', ignore=ignore))
 
 
 @pytest.fixture
