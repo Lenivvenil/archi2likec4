@@ -1,0 +1,12 @@
+<archimate:ApplicationComponent
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Warehouse"
+    id="id-0000000000000000000000000000000d"
+    documentation="Stock levels and picking.">
+  <properties
+      key="CI"
+      value="CI-1002"/>
+  <properties
+      key="Dev team"
+      value="Logistics"/>
+</archimate:ApplicationComponent>

@@ -1,0 +1,15 @@
+<archimate:ApplicationComponent
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Webshop"
+    id="id-00000000000000000000000000000008"
+    documentation="Customer-facing storefront.">
+  <properties
+      key="CI"
+      value="CI-1001"/>
+  <properties
+      key="Criticality"
+      value="High"/>
+  <properties
+      key="Dev team"
+      value="Storefront"/>
+</archimate:ApplicationComponent>

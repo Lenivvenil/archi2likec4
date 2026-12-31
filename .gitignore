@@ -23,6 +23,7 @@ coverage.xml
 
 # Instance config (user-specific)
 .archi2likec4.yaml
+!examples/webshop/.archi2likec4.yaml
 
 # Working data (model inputs, old outputs, prototypes)
 architectural_repository/

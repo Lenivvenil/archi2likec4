@@ -1,0 +1,30 @@
+<archimate:ArchimateDiagramModel
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Operations overview"
+    id="id-00000000000000000000000000000038">
+  <children
+      xsi:type="archimate:DiagramObject"
+      id="id-00000000000000000000000000000036">
+    <bounds
+        x="12"
+        y="12"
+        width="160"
+        height="60"/>
+    <archimateElement
+        xsi:type="archimate:ApplicationComponent"
+        href="ApplicationComponent_id-0000000000000000000000000000000d.xml#id-0000000000000000000000000000000d"/>
+  </children>
+  <children
+      xsi:type="archimate:DiagramObject"
+      id="id-00000000000000000000000000000037">
+    <bounds
+        x="192"
+        y="12"
+        width="160"
+        height="60"/>
+    <archimateElement
+        xsi:type="archimate:ApplicationComponent"
+        href="ApplicationComponent_id-0000000000000000000000000000000f.xml#id-0000000000000000000000000000000f"/>
+  </children>
+</archimate:ArchimateDiagramModel>

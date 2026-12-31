@@ -1,0 +1,5 @@
+<archimate:ApplicationComponent
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Payment Provider"
+    id="id-00000000000000000000000000000014"
+    documentation="Third-party card payments."/>

@@ -1,0 +1,5 @@
+<archimate:ApplicationComponent
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Identity Provider"
+    id="id-0000000000000000000000000000000f"
+    documentation="Single sign-on for customers and staff."/>

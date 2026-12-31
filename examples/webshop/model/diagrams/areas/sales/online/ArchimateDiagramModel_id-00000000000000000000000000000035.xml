@@ -1,0 +1,42 @@
+<archimate:ArchimateDiagramModel
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Online channel"
+    id="id-00000000000000000000000000000035">
+  <children
+      xsi:type="archimate:DiagramObject"
+      id="id-00000000000000000000000000000032">
+    <bounds
+        x="12"
+        y="12"
+        width="160"
+        height="60"/>
+    <archimateElement
+        xsi:type="archimate:ApplicationComponent"
+        href="ApplicationComponent_id-00000000000000000000000000000008.xml#id-00000000000000000000000000000008"/>
+  </children>
+  <children
+      xsi:type="archimate:DiagramObject"
+      id="id-00000000000000000000000000000033">
+    <bounds
+        x="192"
+        y="12"
+        width="160"
+        height="60"/>
+    <archimateElement
+        xsi:type="archimate:ApplicationComponent"
+        href="ApplicationComponent_id-0000000000000000000000000000000b.xml#id-0000000000000000000000000000000b"/>
+  </children>
+  <children
+      xsi:type="archimate:DiagramObject"
+      id="id-00000000000000000000000000000034">
+    <bounds
+        x="372"
+        y="12"
+        width="160"
+        height="60"/>
+    <archimateElement
+        xsi:type="archimate:ApplicationComponent"
+        href="ApplicationComponent_id-0000000000000000000000000000000c.xml#id-0000000000000000000000000000000c"/>
+  </children>
+</archimate:ArchimateDiagramModel>

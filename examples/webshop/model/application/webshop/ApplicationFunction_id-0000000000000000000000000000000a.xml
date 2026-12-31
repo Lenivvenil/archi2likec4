@@ -1,0 +1,5 @@
+<archimate:ApplicationFunction
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Place order"
+    id="id-0000000000000000000000000000000a"
+    documentation="Validates the cart and creates an order."/>

@@ -1,0 +1,5 @@
+<archimate:ApplicationInterface
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Warehouse.API"
+    id="id-00000000000000000000000000000010"
+    documentation="https://docs.example.com/warehouse/openapi"/>

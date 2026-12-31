@@ -1,0 +1,5 @@
+<archimate:DataObject
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Order"
+    id="id-00000000000000000000000000000011"
+    documentation="A customer order with its lines."/>
