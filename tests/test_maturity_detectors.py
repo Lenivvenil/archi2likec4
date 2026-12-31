@@ -6,10 +6,12 @@ from archi2likec4.maturity.detectors import (
     detect_gap_desc,
     detect_gap_domain,
     detect_gap_dup,
+    detect_gap_env,
     detect_gap_integ,
     detect_gap_orphan,
     detect_gap_ref,
     detect_gap_shallow,
+    detect_gap_zone,
 )
 from archi2likec4.maturity.gaps import GapCode, Severity
 from archi2likec4.models import DeploymentNode, Integration, System
@@ -186,3 +188,49 @@ class TestDetectAllGaps:
         assert severities == sorted(severities, key=lambda s: {
             Severity.BLOCKER: 0, Severity.DEGRADED: 1, Severity.COSMETIC: 2,
         }.get(s, 9))
+
+
+class TestSubdomainPaths:
+    """A system inside a subdomain has a path of three segments: domain.subdomain.system."""
+
+    def _built(self, infra='srv1', kind='vm'):
+        return MockBuilt(
+            systems=[_sys('s1', subdomain='online'), _sys('s2')],
+            deployment_nodes=[_node('srv1'), _node('lan', kind=kind)],
+            deployment_map=[('dom.online.s1.api', infra), ('dom.s2', 'srv1')],
+            integrations=[Integration(source_path='dom.online.s1', target_path='dom.s2', name='', rel_type='')],
+        )
+
+    def test_deployed_system_has_no_deploy_gap(self):
+        assert detect_gap_deploy(self._built(), MockConfig()) == []
+
+    def test_integrated_system_has_no_integ_gap(self):
+        assert detect_gap_integ(self._built(), MockConfig()) == []
+
+    def test_zone_gap_names_the_system_not_the_subdomain(self):
+        gaps = detect_gap_zone(self._built(infra='lan', kind='segment'), MockConfig())
+        assert [g.element_id for g in gaps] == ['s1']
+        assert gaps[0].context == {'infra_kinds': 'segment'}
+
+
+class TestGapEnv:
+    def test_dev_node_in_a_prod_model(self):
+        built = MockBuilt(deployment_nodes=[_node('srv_test_01'), _node('srv_01')])
+        gaps = detect_gap_env(built, MockConfig())
+        assert [(g.element_id, g.context['detected_env']) for g in gaps] == [('srv_test_01', 'test')]
+
+    def test_other_environments_are_not_checked(self):
+        built = MockBuilt(deployment_nodes=[_node('srv_test_01')])
+        assert detect_gap_env(built, MockConfig(deployment_env='staging')) == []
+
+    def test_no_deployment(self):
+        assert detect_gap_env(MockBuilt(), MockConfig()) == []
+
+
+def test_ref_gap_is_reported_once_per_missing_target():
+    built = MockBuilt(
+        systems=[_sys('s1')], domain_systems={'dom': [_sys('s1')]},
+        integrations=[Integration(source_path='dom.s1', target_path='dom.gone', name=n, rel_type='Flow')
+                      for n in ('a', 'b')])
+    gaps = detect_gap_ref(built, MockConfig())
+    assert [(g.element_id, g.context['source']) for g in gaps] == [('dom.gone', 'dom.s1')]

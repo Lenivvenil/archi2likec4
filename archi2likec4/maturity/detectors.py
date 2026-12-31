@@ -6,6 +6,7 @@ import logging
 from collections import Counter
 from typing import TYPE_CHECKING
 
+from ..utils import system_path_from_c4
 from .gaps import Gap, GapCode, Severity
 
 if TYPE_CHECKING:
@@ -15,15 +16,17 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _system_id(path: str, built: BuildResult) -> str:
+    """Return the system c4_id from 'domain.system…' or 'domain.subdomain.system…' ('' if too short)."""
+    if '.' not in path:
+        return ''
+    subdomains = {s.c4_id: s.subdomain for s in built.systems if s.subdomain}
+    return system_path_from_c4(path, subdomains, {s.c4_id for s in built.systems}).split('.')[-1]
+
+
 def detect_gap_deploy(built: BuildResult, config: ConvertConfig) -> list[Gap]:
     """GAP-DEPLOY: System not deployed to any infrastructure node."""
-    mapped_systems: set[str] = set()
-    if built.deployment_map:
-        for app_path, _ in built.deployment_map:
-            # Extract system c4_id from path like 'domain.system.subsystem'
-            parts = app_path.split('.')
-            if len(parts) >= 2:
-                mapped_systems.add(parts[1])
+    mapped_systems = {_system_id(app_path, built) for app_path, _ in built.deployment_map}
 
     gaps: list[Gap] = []
     for sys in built.systems:
@@ -55,10 +58,7 @@ def detect_gap_zone(built: BuildResult, config: ConvertConfig) -> list[Gap]:
     # Find systems where ALL mappings point to non-compute nodes
     sys_infra: dict[str, list[str]] = {}
     for app_path, infra_path in built.deployment_map:
-        parts = app_path.split('.')
-        if len(parts) >= 2:
-            sys_id = parts[1]
-            sys_infra.setdefault(sys_id, []).append(infra_path)
+        sys_infra.setdefault(_system_id(app_path, built), []).append(infra_path)
 
     gaps: list[Gap] = []
     sys_lookup = {s.c4_id: s for s in built.systems}
@@ -100,12 +100,8 @@ def detect_gap_integ(built: BuildResult, config: ConvertConfig) -> list[Gap]:
     """GAP-INTEG: System has no integrations (0 relationships)."""
     systems_with_integ: set[str] = set()
     for intg in built.integrations:
-        parts = intg.source_path.split('.')
-        if len(parts) >= 2:
-            systems_with_integ.add(parts[1])
-        parts = intg.target_path.split('.')
-        if len(parts) >= 2:
-            systems_with_integ.add(parts[1])
+        systems_with_integ.add(_system_id(intg.source_path, built))
+        systems_with_integ.add(_system_id(intg.target_path, built))
 
     gaps: list[Gap] = []
     for sys in built.systems:
