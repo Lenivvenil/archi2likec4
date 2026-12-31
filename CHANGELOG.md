@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Example model** (`examples/webshop/`): a small fictional coArchi repository to try the converter on; the end-to-end tests run on it
 - **GAP-based maturity auditor** (`archi2likec4/maturity/`): 10 GAP detectors (GAP-DEPLOY, GAP-ZONE, GAP-DOMAIN, etc.) with penalty-based scoring replacing old QA-1..QA-10 system; generates `MATURITY.md` and `maturity.json`
 - **Per-system directory structure**: `systems/{name}/model.c4` + `systems/{name}/deployment.c4`; infrastructure extracted to `infrastructure/`; domain views moved to `views/domains/{id}/`
 - **Per-system deployment views** with star-chain includes and tag-based scoping (`#system_<id>`)
@@ -22,6 +23,7 @@ All notable changes to this project will be documented in this file.
 - **CI actions bumped**: checkout v6, setup-python v6, setup-node v6, upload-artifact v7, pypi-publish v1.14
 
 ### Fixed
+- **Maturity report**: systems inside a subdomain no longer get false `GAP-DEPLOY` and `GAP-INTEG`, and `GAP-ZONE` is now reported for them
 - **Deployment view scoping** (#41–#46): environment kind declaration, duplicate node names, hypervisor detection, env mismatch for dev/test views
 - **`make_id()`**: hyphens replaced with underscores — LikeC4 parses `-` as minus
 
