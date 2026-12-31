@@ -1,7 +1,5 @@
 # archi2likec4
 
-[![PyPI version](https://img.shields.io/pypi/v/archi2likec4)](https://pypi.org/project/archi2likec4/)
-[![Python versions](https://img.shields.io/pypi/pyversions/archi2likec4)](https://pypi.org/project/archi2likec4/)
 [![Homebrew tap](https://img.shields.io/badge/homebrew-tap-orange)](https://github.com/Lenivvenil/homebrew-archi2likec4)
 [![License: MIT](https://img.shields.io/github/license/Lenivvenil/archi2likec4)](LICENSE)
 
@@ -10,15 +8,15 @@
 ## Installation
 
 ```bash
-# PyPI (базовая установка — zero runtime dependencies)
-pip install archi2likec4
+# Базовая установка, без зависимостей
+pip install "git+https://github.com/Lenivvenil/archi2likec4@v1.3.0"
 
 # Homebrew (macOS/Linux)
 brew tap Lenivvenil/archi2likec4
 brew install archi2likec4
 
-# PyPI с Web UI (Flask dashboard)
-pip install "archi2likec4[web]"
+# С Web UI (Flask dashboard)
+pip install "archi2likec4[web] @ git+https://github.com/Lenivvenil/archi2likec4@v1.3.0"
 ```
 
 ## Зачем
@@ -30,7 +28,6 @@ pip install "archi2likec4[web]"
 Результат: вся архитектурная информация из Archi становится доступна любому через `npx likec4 serve`, без установки Archi.
 
 ```bash
-pip install archi2likec4
 archi2likec4
 cd output && npx likec4 serve
 ```
@@ -128,7 +125,6 @@ sync_target: /path/to/companion-repo   # авто-копирование output 
 ## Web UI
 
 ```bash
-pip install "archi2likec4[web]"
 archi2likec4 web
 ```
 
