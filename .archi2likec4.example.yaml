@@ -123,7 +123,9 @@ strict: false
 #   "My Custom Property": my_custom_key
 #   "Owner": owner
 
-# Keys that count as "filled" when checking QA-2 (empty card) incidents.
+# The metadata keys to write, in this order. A system without the property gets TBD, and
+# check QA-2 (empty card) reports a system that has none of them.
+# A new key from property_map is written only when it is listed here. The list replaces the default.
 # standard_keys:
 #   - ci
 #   - full_name
@@ -138,12 +140,15 @@ strict: false
 # sync_target: /path/to/your/companion-repo
 
 # Paths at the top level of the sync target that are NEVER overwritten.
-# Extends the built-in protected list (.gitignore, README.md, etc.).
+# The list REPLACES the built-in one, so repeat the names that you still need. Built in: .gitignore,
+# .gitlab-ci.yml, .gitlab, .yamllint.yml, AGENTS.md, CLAUDE.md, README.md, adr, dist, fitness, portal,
+# public, static, likec4.generated.ts, gitlab-ci.yml.
 # sync_protected_top:
+#   - README.md
 #   - AGENTS.md
 #   - adr/
 
-# Nested paths inside the sync target that are NEVER overwritten.
+# Nested paths inside the sync target that are NEVER overwritten. Replaces the built-in list as well.
 # sync_protected_paths:
 #   - scripts/.gitkeep
 #   - scripts/validate_domains.py
@@ -180,7 +185,7 @@ strict: false
 #   appFunction: rectangle
 #   dataEntity: document
 #   dataStore: cylinder
-#   infraNode: rectangle
+#   server: rectangle
 #   infraSoftware: cylinder
 #
 # spec_tags:

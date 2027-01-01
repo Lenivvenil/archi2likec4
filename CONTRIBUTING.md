@@ -20,7 +20,7 @@ ruff check archi2likec4/ tests/
 mypy archi2likec4/ --ignore-missing-imports
 ```
 
-Two end-to-end tests need the LikeC4 command line and are skipped without it. To run them, with Node.js 20 or newer:
+Two end-to-end tests need the LikeC4 command line and are skipped without it. To run them, with Node.js 22 or newer:
 
 ```bash
 (cd reference-model && npm install)

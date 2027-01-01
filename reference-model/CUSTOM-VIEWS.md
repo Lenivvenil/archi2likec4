@@ -29,9 +29,9 @@ view my_custom_view {
 ### 2. Kind filter: filter by element type
 
 ```
-view all_databases {
-  title 'All Databases'
-  include * where kind is database
+view all_external {
+  title 'All External Systems'
+  include * where kind is externalSystem
   autoLayout TopBottom
 }
 ```

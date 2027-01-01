@@ -10,7 +10,7 @@ An Archi model holds systems, integrations and infrastructure, but you need the 
 
 ## Quick start
 
-You need Python 3.10 or newer, and Node.js 20 or newer to view the result.
+You need Python 3.10 or newer, and Node.js 22 or newer to view the result.
 
 ```bash
 git clone https://github.com/Lenivvenil/archi2likec4
@@ -61,7 +61,7 @@ The converter itself depends only on `defusedxml`. The configuration file needs 
 | Flow, Serving, Triggering relationships | Relations between systems, one per pair |
 | Location, Node, Device, SystemSoftware and other technology elements | Deployment tree |
 | Realization or Assignment between infrastructure and a component | `instanceOf` in the deployment tree |
-| Properties such as `CI`, `Criticality`, `Dev team` | `metadata`, configurable with `property_map` |
+| Properties such as `CI`, `Criticality`, `Dev team` | `metadata`, see `property_map` and `standard_keys` in the example config |
 | Folder named `!External_services` | Tag `#external` on the systems in it |
 | Folder named `trash` | Skipped |
 
@@ -135,16 +135,18 @@ quality_gates:
 
 | Gap | Severity | Penalty | Meaning |
 |---|---|---|---|
-| `GAP-DEPLOY` | blocker | 30 | The system is not deployed anywhere |
+| `GAP-DEPLOY` | blocker | 30 | The system is not deployed anywhere. Checked only when the model has a technology layer |
 | `GAP-ZONE` | blocker | 25 | Deployed only to a network segment, site or software, not to a server |
-| `GAP-DUP` | blocker | 20 | Two systems have the same name |
-| `GAP-REF` | blocker | 20 | An integration points to a system that does not exist |
+| `GAP-DUP` | blocker | 20 | Two systems have names that differ only in case |
+| `GAP-REF` | blocker | 20 | A relation ends at a system that is missing from the output. Rare: a relation to something that the model itself lacks is skipped with a log message |
 | `GAP-INTEG` | degraded | 15 | No integrations |
 | `GAP-DOMAIN` | degraded | 10 | No domain |
 | `GAP-SHALLOW` | degraded | 10 | No subsystems and no functions |
 | `GAP-ENV` | degraded | 10 | A server with `dev`, `test`, `staging`, `uat` or `qa` in its name in a `prod` model |
 | `GAP-DESC` | cosmetic | 5 | No description |
 | `GAP-ORPHAN` | cosmetic | 3 | A server that runs nothing |
+
+`GAP-REF`, `GAP-ENV` and `GAP-ORPHAN` do not belong to one system. They lower only the overall score, by 30 at most.
 
 Tiers: complete from 90, partial from 70, skeletal from 40, stub below.
 
@@ -171,7 +173,7 @@ Without `config`, `convert` reads `.archi2likec4.yaml` from the current director
 
 ## Federation
 
-If teams keep their own `system.c4` in their repositories, one script collects them. Create `scripts/federation-registry.yaml`:
+If teams keep their own `system.c4` in their repositories, one script collects them. It needs PyYAML (`pip install "archi2likec4[federation] @ git+https://github.com/Lenivvenil/archi2likec4"`). Create `scripts/federation-registry.yaml`:
 
 ```yaml
 projects:
@@ -184,7 +186,7 @@ projects:
 
 ```bash
 python -m archi2likec4.scripts.federate_template                   # all projects
-python -m archi2likec4.scripts.federate_template --repo payments   # one project
+python -m archi2likec4.scripts.federate_template --repo payments   # projects with "payments" in the name
 ```
 
 Files of projects removed from the registry are deleted, files you wrote by hand are kept.

@@ -1,6 +1,6 @@
 # Principles and Standards of the LikeC4 Architecture Model
 
-This document is the primary source for preparing, reviewing and evolving an architecture model in LikeC4 format. Every decision in the golden standard (reference-model) and in the output of the archi2likec4 converter must follow these principles.
+This document is the primary source for preparing, reviewing and evolving an architecture model in LikeC4 format. It covers models that are written by hand, such as this reference model. The output of the archi2likec4 converter shares the naming and the styles but is organised differently: it has no `domainGroup` level, and relations between systems are in `systems/<id>/model.c4`, not in `integrations.c4`.
 
 ---
 
@@ -137,7 +137,7 @@ On any view the user must be able to tell a system from a subsystem, and a subsy
 1. **Adjacent hierarchy levels do not share a color.** L3 (primary) ≠ L4 (indigo) ≠ L5 (slate).
 2. **Shape distinguishes category.** Applications = rectangle. Data = document/cylinder. People = person.
 3. **Size distinguishes depth.** domainGroup = large. appFunction = small. The rest = default.
-4. **External = muted.** Everything that is not ours (external systems, actors, CBR, Visa) uses muted colors.
+4. **External = muted.** Everything that is not ours (external systems, actors, the central bank, Visa) uses muted colors.
 
 ### Custom colors
 
@@ -183,7 +183,7 @@ Each view answers a specific question. If the question has not been formulated, 
 **What it shows:**
 - All domain groups, domains and systems (L1 → L2 → L3)
 - External actors (customer, operator)
-- External systems (CBR, Visa, SWIFT)
+- External systems (central bank, Visa, SWIFT)
 - Key relationships between groups
 
 **What it does NOT show:** subsystems, appFunctions, data entities, deployment.

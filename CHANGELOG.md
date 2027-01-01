@@ -102,7 +102,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - **Core converter**: 4-phase pipeline (parse → build → validate → generate) for coArchi XML → LikeC4 .c4
 - **Element kinds**: domain, system, subsystem, appFunction, dataEntity, infraNode, infraSoftware, infraLocation, dataStore
-- **Deployment topology**: 735 nodes, 383 app→infra mappings, Location elements (ЦОД)
+- **Deployment topology**: node tree, app→infra mappings, Location elements (data centers)
 - **dataStore**: automatic detection of database SystemSoftware (PostgreSQL, Oracle, Redis, MongoDB, etc.)
 - **dataStore↔dataEntity links**: `build_datastore_entity_links()` via AccessRelationship
 - **Solution views**: functional, integration, and deployment diagram generation
@@ -124,7 +124,6 @@ All notable changes to this project will be documented in this file.
 - **PyYAML error contract**: `RuntimeError` instead of `SystemExit` for uniform CLI error handling
 
 ### Architecture highlights
-- 289 systems, 94 subsystems, 1656 functions, 309 data entities parsed from ArchiMate model
 - Cross-layer relationships via ApplicationService realization
 - Domain assignment: folder-based detection + regex patterns + manual overrides
 - Subsystem promotion for complex systems
