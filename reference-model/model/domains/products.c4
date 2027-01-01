@@ -1,6 +1,6 @@
 model {
   extend bank.business.products {
-    core_banking = system 'Core Banking (ABS)' {
+    core_banking = system 'Core Banking' {
       #critical
       #pci_dss
       #pii

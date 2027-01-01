@@ -1,9 +1,9 @@
 # Plan: Final Quality Audit and New Issue Discovery
 
 ## Overview
-Финальный прогон всех инструментов качества после закрытия открытых issues. Цель — найти новые
-проблемы, которые не попали в предыдущий аудит, и зафиксировать их как GitHub issues для
-следующей итерации. Результат: актуальный backlog с приоритетами.
+A final run of all quality tools after the open issues are closed. The goal is to find new
+problems that the previous audit missed and record them as GitHub issues for
+the next iteration. Result: an up-to-date backlog with priorities.
 
 ## Validation Commands
 - `python -m pytest tests/ -v --tb=short --cov=archi2likec4 --cov-fail-under=85`
@@ -16,14 +16,14 @@
 
 ### Task 1: Run static analysis and collect findings
 
-Полный прогон всех статических анализаторов — собираем результаты.
+A full run of all static analyzers. We collect the results.
 
-- [x] Прогнать `mypy archi2likec4/ --ignore-missing-imports --strict` — зафиксировать все новые ошибки типов
-- [x] Прогнать `ruff check archi2likec4/ tests/ --select=ALL --ignore=D,ANN,ERA,FBT,S101` — расширенный набор правил для выявления скрытых проблем
-- [x] Прогнать `bandit -r archi2likec4/ -ll -f json > /tmp/bandit_report.json` — security issues
-- [x] Прогнать `pip-audit` — известные CVE в зависимостях
-- [x] Прогнать `vulture archi2likec4/` (если установлен) — dead code
-- [x] Записать все findings в `docs/plans/quality-audit-findings.md` (временный файл для анализа)
+- [x] Run `mypy archi2likec4/ --ignore-missing-imports --strict` and record all new type errors
+- [x] Run `ruff check archi2likec4/ tests/ --select=ALL --ignore=D,ANN,ERA,FBT,S101`, an extended rule set for finding hidden problems
+- [x] Run `bandit -r archi2likec4/ -ll -f json > /tmp/bandit_report.json` for security issues
+- [x] Run `pip-audit` for known CVEs in dependencies
+- [x] Run `vulture archi2likec4/` (if installed) for dead code
+- [x] Write all findings to `docs/plans/quality-audit-findings.md` (a temporary file for analysis)
 - [x] Add/update tests for the above changes (audit-only task, no code changes)
 - [x] Mark completed
 
@@ -31,14 +31,14 @@
 
 ### Task 2: Assess test quality and coverage gaps
 
-Смотрим что не покрыто тестами и где тесты ненадёжны.
+We look at what is not covered by tests and where the tests are unreliable.
 
-- [x] Прогнать `pytest --cov=archi2likec4 --cov-report=html` — открыть отчёт, найти модули с coverage < 80%
-- [x] Проверить `tests/test_web.py` — покрыты ли все 10 POST routes, edge cases (missing form data, invalid redirect)
-- [x] Проверить `tests/test_config.py` — покрыты ли все новые поля добавленные в ходе рефакторинга
-- [x] Проверить `tests/test_pipeline_e2e.py` — есть ли тест с конфигом `deployment_env`
-- [x] Найти `# type: ignore` и `# noqa` в тестах — каждый такой случай потенциальная проблема
-- [x] Записать gaps в `docs/plans/quality-audit-findings.md`
+- [x] Run `pytest --cov=archi2likec4 --cov-report=html`, open the report, find modules with coverage < 80%
+- [x] Check `tests/test_web.py`: are all 10 POST routes and edge cases covered (missing form data, invalid redirect)
+- [x] Check `tests/test_config.py`: are all the new fields added during the refactoring covered
+- [x] Check `tests/test_pipeline_e2e.py`: is there a test with the `deployment_env` config
+- [x] Find `# type: ignore` and `# noqa` in the tests: each such case is a potential problem
+- [x] Write the gaps to `docs/plans/quality-audit-findings.md`
 - [x] Add/update tests for the above changes
 - [x] Mark completed
 
@@ -46,14 +46,14 @@
 
 ### Task 3: Manual code review — architecture and API surface
 
-Ручной ревью ключевых модулей для обнаружения архитектурных проблем.
+Manual review of the key modules to find architectural problems.
 
-- [x] `archi2likec4/pipeline.py`: проверить что все публичные функции имеют полные type annotations; нет глобального state; все параметры `convert()` задокументированы
-- [x] `archi2likec4/parsers.py`: проверить обработку всех edge cases XML (пустые теги, отсутствующие атрибуты, unicode в name)
-- [x] `archi2likec4/web.py`: проверить все HTTP ответы — правильные status codes; нет утечки путей файловой системы в ошибках
-- [x] `archi2likec4/builders/`: проверить что все builder функции детерминированы (один и тот же input → одинаковый output)
-- [x] `archi2likec4/models.py`: проверить что все dataclass поля имеют типы; нет мутабельных дефолтов
-- [x] Записать findings в `docs/plans/quality-audit-findings.md`
+- [x] `archi2likec4/pipeline.py`: check that all public functions have complete type annotations; there is no global state; all parameters of `convert()` are documented
+- [x] `archi2likec4/parsers.py`: check the handling of all XML edge cases (empty tags, missing attributes, unicode in name)
+- [x] `archi2likec4/web.py`: check all HTTP responses: correct status codes; no leaks of file system paths in errors
+- [x] `archi2likec4/builders/`: check that all builder functions are deterministic (the same input → the same output)
+- [x] `archi2likec4/models.py`: check that all dataclass fields have types; there are no mutable defaults
+- [x] Write the findings to `docs/plans/quality-audit-findings.md`
 - [x] Add/update tests for the above changes
 - [x] Mark completed
 
@@ -61,26 +61,26 @@
 
 ### Task 4: File new GitHub issues from findings
 
-Фиксируем новые проблемы как GitHub issues с правильными метками и приоритетами.
+We record the new problems as GitHub issues with the right labels and priorities.
 
-- [x] Прочитать `docs/plans/quality-audit-findings.md`
-- [x] Для каждого finding: определить приоритет (CRITICAL/HIGH/MEDIUM/LOW) и категорию (security, architecture, code-quality, tech-debt, test-quality)
-- [x] Создать GitHub issue через `gh issue create` для каждого finding с полями: title `[PRIORITY] краткое название`, body с разделами `## Проблема`, `## Решение`, `## Файлы`, `## Трудозатраты`, соответствующие labels
-- [x] Убедиться что нет дублей с уже открытыми issues
-- [x] Закрыть или обновить устаревшие issues если картина изменилась
-- [x] Удалить временный файл `docs/plans/quality-audit-findings.md`
+- [x] Read `docs/plans/quality-audit-findings.md`
+- [x] For each finding: determine the priority (CRITICAL/HIGH/MEDIUM/LOW) and category (security, architecture, code-quality, tech-debt, test-quality)
+- [x] Create a GitHub issue via `gh issue create` for each finding with the fields: title `[PRIORITY] short title`, body with the sections `## Problem`, `## Solution`, `## Files`, `## Effort`, matching labels
+- [x] Make sure that there are no duplicates of already open issues
+- [x] Close or update outdated issues if the picture has changed
+- [x] Delete the temporary file `docs/plans/quality-audit-findings.md`
 - [x] Mark completed
 
 ---
 
 ### Task 5: Update MEMORY.md and project documentation
 
-Синхронизируем состояние проекта с документацией.
+We synchronize the project state with the documentation.
 
-- [x] Обновить `/Users/ivankuzmin/.claude/projects/-Users-ivankuzmin-Projects-archi2likec4/memory/MEMORY.md` — раздел "GitHub Issues — Open" актуальным списком
-- [x] Обновить раздел "Current State" в MEMORY.md — новое количество тестов и coverage
-- [x] Если `CLAUDE.md` устарел (новые файлы, изменённые сигнатуры) — обновить таблицу Key Files
-- [x] Прогнать финальный `pytest --cov-fail-under=85` — убедиться что coverage gate проходит
-- [x] Закоммитить все pending изменения документации: `docs: update project state and issue backlog`
+- [x] Update `/Users/<user>/.claude/projects/-Users-<user>-Projects-archi2likec4/memory/MEMORY.md`: the "GitHub Issues — Open" section with the current list
+- [x] Update the "Current State" section in MEMORY.md: the new number of tests and coverage
+- [x] If `CLAUDE.md` is outdated (new files, changed signatures), update the Key Files table
+- [x] Run the final `pytest --cov-fail-under=85` and make sure that the coverage gate passes
+- [x] Commit all pending documentation changes: `docs: update project state and issue backlog`
 - [x] Add/update tests for the above changes (docs-only task, no code changes)
 - [x] Mark completed

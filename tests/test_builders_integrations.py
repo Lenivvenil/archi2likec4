@@ -19,9 +19,9 @@ class TestAttachInterfacesReverse:
 
     def test_reverse_composition_resolves_interface(self):
         """Interface → Component composition should resolve interface ownership."""
-        sys = System(c4_id='efs', name='EFS', archi_id='sys-1')
-        iface = AppInterface(archi_id='iface-1', name='EFS.API',
-                             documentation='http://api.efs.com')
+        sys = System(c4_id='erp', name='ERP', archi_id='sys-1')
+        iface = AppInterface(archi_id='iface-1', name='ERP.API',
+                             documentation='https://erp.example.com/api')
         rels = [
             RawRelationship(
                 rel_id='r-1', rel_type='CompositionRelationship', name='',
@@ -31,7 +31,7 @@ class TestAttachInterfacesReverse:
         ]
         iface_c4_path = attach_interfaces([sys], [iface], rels)
         assert 'iface-1' in iface_c4_path
-        assert iface_c4_path['iface-1'] == 'efs'
+        assert iface_c4_path['iface-1'] == 'erp'
 
     def test_forward_direction_takes_priority(self):
         """If both directions exist, forward (Component → Interface) wins."""

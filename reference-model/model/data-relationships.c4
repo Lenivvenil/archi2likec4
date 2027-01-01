@@ -1,5 +1,5 @@
 model {
-  // --- Ownership (ровно один owns на data object) ---
+  // --- Ownership (exactly one owns per data object) ---
   bank.business.products.core_banking -[owns]-> bank.do_customer 'Golden Source'
   bank.business.products.core_banking -[owns]-> bank.do_accounts 'Golden Source'
   bank.business.products.product_catalog -[owns]-> bank.do_products 'Golden Source'

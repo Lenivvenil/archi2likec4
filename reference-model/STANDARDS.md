@@ -1,81 +1,81 @@
-# Принципы и стандарты архитектурной модели LikeC4
+# Principles and Standards of the LikeC4 Architecture Model
 
-Этот документ — первоисточник для подготовки, ревью и развития архитектурной модели в формате LikeC4. Все решения в золотом стандарте (reference-model) и в выходе конвертера archi2likec4 должны соответствовать этим принципам.
+This document is the primary source for preparing, reviewing and evolving an architecture model in LikeC4 format. It covers models that are written by hand, such as this reference model. The output of the archi2likec4 converter shares the naming and the styles but is organised differently: it has no `domainGroup` level, and relations between systems are in `systems/<id>/model.c4`, not in `integrations.c4`.
 
 ---
 
-## 1. Философия: зачем нужна модель
+## 1. Philosophy: why the model is needed
 
-### Модель — это живая документация, а не картинка
+### The model is living documentation, not a picture
 
-Архитектурная модель в LikeC4 — это **код**, который версионируется, ревьюится и валидируется. Она не рисуется в визуальном редакторе и не экспортируется в PNG для вставки в Confluence. Модель живёт в git-репозитории рядом с кодом и CI/CD.
+An architecture model in LikeC4 is **code** that is versioned, reviewed and validated. It is not drawn in a visual editor and not exported to PNG to be pasted into Confluence. The model lives in a git repository next to the code and CI/CD.
 
-**Почему это важно:**
-- Картинка устаревает в момент создания. Код обновляется в рамках рабочего процесса.
-- Диаграмма в Visio/Draw.io не имеет семантики — это набор прямоугольников. Модель в LikeC4 знает, что `payment_hub` — это `system`, а не просто синий прямоугольник.
-- Модель позволяет генерировать множество views из одного источника данных. Одна правка в модели обновляет все диаграммы.
+**Why this matters:**
+- A picture is out of date the moment it is created. Code is updated as part of the workflow.
+- A Visio/Draw.io diagram has no semantics: it is a set of rectangles. A LikeC4 model knows that `payment_hub` is a `system`, not just a blue rectangle.
+- The model lets you generate many views from a single data source. One edit in the model updates all diagrams.
 
-### Один источник правды (architecture-as-code)
+### Single source of truth (architecture-as-code)
 
-Каждый элемент архитектуры описывается **ровно один раз** в модели. Views — это проекции модели, не дублирование данных. Если система описана в `model/domains/payments.c4`, её свойства не повторяются в view-файлах.
+Each architecture element is described **exactly once** in the model. Views are projections of the model, not duplicated data. If a system is described in `model/domains/payments.c4`, its properties are not repeated in view files.
 
-### Навигация вместо полотна
+### Navigation instead of one big canvas
 
-Архитектурная модель — это **дерево с навигацией**, а не одна гигантская диаграмма. Пользователь начинает с ландшафта (30 000 ft) и погружается через `navigateTo` к нужному уровню детализации.
+An architecture model is a **navigable tree**, not one giant diagram. The user starts from the landscape (30,000 ft) and drills down through `navigateTo` to the level of detail they need.
 
 ```
 Landscape (L1-L3)
-  └── navigateTo → Domain view (интеграции)
-        └── navigateTo → System view (функциональная архитектура L3-L5)
-              └── navigateTo → System deployment view (инфраструктура)
+  └── navigateTo → Domain view (integrations)
+        └── navigateTo → System view (functional architecture L3-L5)
+              └── navigateTo → System deployment view (infrastructure)
 ```
 
-**Правило:** ни один view не должен содержать >25 элементов. Если больше — декомпозируйте на вложенные views.
+**Rule:** no view may contain >25 elements. If it has more, decompose it into nested views.
 
 ---
 
-## 2. Иерархия элементов
+## 2. Element hierarchy
 
-Модель использует 5-уровневую иерархию элементов, каждый уровень имеет свой `kind` в спецификации.
+The model uses a 5-level element hierarchy. Each level has its own `kind` in the specification.
 
-### Таблица уровней
+### Level table
 
-| Уровень | Kind | Назначение | Пример | Источник в ArchiMate |
+| Level | Kind | Purpose | Example | Source in ArchiMate |
 |---------|------|-----------|--------|---------------------|
-| L1 | `domainGroup` | Группа доменов — функциональная область верхнего уровня | Business, Support, Technology | Grouping / Folder |
-| L2 | `domain` | Бизнес-домен — связная область ответственности | Channels, Payments, Risk | Grouping / Folder |
-| L3 | `system` | Прикладная система — развёртываемый продукт | Core Banking, Payment Hub | ApplicationComponent |
-| L4 | `subsystem` | Подсистема / модуль — крупный функциональный блок внутри системы | Accounts Module, GL Module | ApplicationComponent (вложенный) |
-| L5 | `appFunction` | Прикладная функция — атомарная бизнес-операция | Open Account, Calculate Balance | ApplicationFunction |
+| L1 | `domainGroup` | Group of domains: a top-level functional area | Business, Support, Technology | Grouping / Folder |
+| L2 | `domain` | Business domain: a cohesive area of responsibility | Channels, Payments, Risk | Grouping / Folder |
+| L3 | `system` | Application system: a deployable product | Core Banking, Payment Hub | ApplicationComponent |
+| L4 | `subsystem` | Subsystem / module: a large functional block inside a system | Accounts Module, GL Module | ApplicationComponent (nested) |
+| L5 | `appFunction` | Application function: an atomic business operation | Open Account, Calculate Balance | ApplicationFunction |
 
-### Когда использовать каждый уровень
+### When to use each level
 
 **L1 → L2 (domainGroup → domain):**
-Всегда присутствуют. Каждая система принадлежит ровно одному домену. Домены группируются в domain groups по бизнес-логике (бизнес / поддержка / технология).
+Always present. Every system belongs to exactly one domain. Domains are grouped into domain groups by business logic (business / support / technology).
 
 **L3 (system):**
-Всегда присутствует. Система — это то, что имеет имя, команду-владельца и может быть развёрнуто независимо. Если что-то нельзя задеплоить отдельно — это subsystem, а не system.
+Always present. A system is something that has a name, an owning team and can be deployed independently. If something cannot be deployed separately, it is a subsystem, not a system.
 
 **L4 (subsystem):**
-Используется, когда система содержит >1 различимого модуля. Примеры:
-- Монолит с модулями (Core Banking → Accounts, GL, Customer)
-- Набор микросервисов внутри одного продукта (Payment Hub → Orchestrator, Clearing, SWIFT Adapter)
+Used when a system contains >1 distinguishable module. Examples:
+- A monolith with modules (Core Banking → Accounts, GL, Customer)
+- A set of microservices inside one product (Payment Hub → Orchestrator, Clearing, SWIFT Adapter)
 
-**Правило:** если в ArchiMate у системы есть вложенные ApplicationComponent — они становятся subsystem.
+**Rule:** if a system has nested ApplicationComponents in ArchiMate, they become subsystems.
 
 **L5 (appFunction):**
-Используется, когда у subsystem (или system без subsystems) есть явные бизнес-функции. Примеры:
+Used when a subsystem (or a system without subsystems) has explicit business functions. Examples:
 - Accounts Module → Open Account, Close Account, Freeze Account
 - Clearing Engine → Calculate Net Position, Generate Settlement File
 
-**Правило:** если в ArchiMate у компонента есть ApplicationFunction — они становятся appFunction.
+**Rule:** if a component has ApplicationFunctions in ArchiMate, they become appFunctions.
 
-### Что НЕ является уровнем иерархии
+### What is NOT a hierarchy level
 
-- **Базы данных, очереди, хранилища** — это не subsystem и не appFunction. Это deployment-артефакты, они описываются в deployment модели как `instanceOf` или как `dataStore` / `dataEntity` в data-слое.
-- **Технические компоненты** (rate limiter, auth middleware) — это subsystem, если они имеют бизнес-смысл; иначе это деталь реализации, которая не нужна в архитектурной модели.
+- **Databases, queues, storage** are neither subsystem nor appFunction. They are deployment artifacts. They are described in the deployment model as `instanceOf`, or as `dataStore` / `dataEntity` in the data layer.
+- **Technical components** (rate limiter, auth middleware) are a subsystem if they have business meaning. Otherwise they are an implementation detail that the architecture model does not need.
 
-### Пример полной иерархии
+### Full hierarchy example
 
 ```likec4
 model {
@@ -83,7 +83,7 @@ model {
     business = domainGroup 'Business' {                      // L1
       payments = domain 'Payments' {                         // L2
         payment_hub = system 'Payment Hub' {                 // L3
-          // ... subsystems и functions в extend-файле
+          // ... subsystems and functions in the extend file
         }
       }
     }
@@ -112,83 +112,83 @@ model {
 
 ---
 
-## 3. Визуальный язык
+## 3. Visual language
 
-### Принцип: каждый kind визуально отличим
+### Principle: every kind is visually distinguishable
 
-На любом view пользователь должен **без легенды** отличить system от subsystem, subsystem от appFunction. Это достигается комбинацией трёх параметров: **цвет**, **форма**, **размер**.
+On any view the user must be able to tell a system from a subsystem, and a subsystem from an appFunction, **without a legend**. This is achieved by combining three parameters: **color**, **shape**, **size**.
 
-### Таблица визуальных назначений
+### Visual assignment table
 
-| Kind | Color | Shape | Size | Обоснование |
+| Kind | Color | Shape | Size | Rationale |
 |------|-------|-------|------|-------------|
-| `domainGroup` | `amber` | `rectangle` | `large` | Тёплый, группирующий, крупный — сразу видно структурный контейнер |
-| `domain` | `secondary` | `rectangle` | — | Нейтральный серо-голубой — структура, не акцент |
-| `system` | `primary` | `rectangle` | — | Основной синий — главный объект внимания |
-| `subsystem` | `indigo` | `rectangle` | — | Глубже = холоднее; отличается от primary насыщенностью |
-| `appFunction` | `slate` | `rectangle` | `small` | Самый мелкий и приглушённый — лист дерева |
-| `externalSystem` | `muted` | `rectangle` | — | Явно внешний — бледный, не наш |
-| `dataEntity` | `data-green` | `document` | — | Данные = зелёный; форма document — не прямоугольник |
-| `dataStore` | `gray` | `cylinder` | — | Хранилище = цилиндр — классическая метафора БД |
-| `actor` | `green` | `person` | — | Человек — форма person |
+| `domainGroup` | `amber` | `rectangle` | `large` | Warm, grouping, large: the structural container is obvious at once |
+| `domain` | `secondary` | `rectangle` | — | Neutral gray-blue: structure, not an accent |
+| `system` | `primary` | `rectangle` | — | Primary blue: the main object of attention |
+| `subsystem` | `indigo` | `rectangle` | — | Deeper = cooler; differs from primary in saturation |
+| `appFunction` | `slate` | `rectangle` | `small` | The smallest and most muted: a leaf of the tree |
+| `externalSystem` | `muted` | `rectangle` | — | Clearly external: pale, not ours |
+| `dataEntity` | `data-green` | `document` | — | Data = green; document shape, not a rectangle |
+| `dataStore` | `gray` | `cylinder` | — | Storage = cylinder, the classic database metaphor |
+| `actor` | `green` | `person` | — | A human: person shape |
 
-### Правила контраста
+### Contrast rules
 
-1. **Соседние уровни иерархии не используют один цвет.** L3 (primary) ≠ L4 (indigo) ≠ L5 (slate).
-2. **Форма отличает категорию.** Приложения = rectangle. Данные = document/cylinder. Люди = person.
-3. **Размер отличает глубину.** domainGroup = large. appFunction = small. Остальные = default.
-4. **Внешнее = muted.** Всё, что не наше (external systems, actors, CBR, Visa) — приглушённые цвета.
+1. **Adjacent hierarchy levels do not share a color.** L3 (primary) ≠ L4 (indigo) ≠ L5 (slate).
+2. **Shape distinguishes category.** Applications = rectangle. Data = document/cylinder. People = person.
+3. **Size distinguishes depth.** domainGroup = large. appFunction = small. The rest = default.
+4. **External = muted.** Everything that is not ours (external systems, actors, the central bank, Visa) uses muted colors.
 
-### Пользовательские цвета
+### Custom colors
 
-Конвертер определяет собственную палитру для точного контроля:
+The converter defines its own palette for precise control:
 
 ```likec4
 specification {
-  color archi-app #7EB8DA       // Голубой — прикладные системы
-  color archi-app-light #BDE0F0 // Светло-голубой — подсистемы
-  color archi-data #F0D68A      // Жёлтый — данные
-  color archi-store #B0B0B0     // Серый — хранилища
-  color archi-tech #93D275      // Зелёный — инфраструктура
+  color archi-app #7EB8DA       // Light blue: application systems
+  color archi-app-light #BDE0F0 // Pale blue: subsystems
+  color archi-data #F0D68A      // Yellow: data
+  color archi-store #B0B0B0     // Gray: storage
+  color archi-tech #93D275      // Green: infrastructure
 }
 ```
 
-**Правило:** если встроенных цветов LikeC4 недостаточно для контраста — определяйте custom color через hex.
+**Rule:** if the built-in LikeC4 colors do not give enough contrast, define a custom color with a hex value.
 
-### Связи (relationships)
+### Relationships
 
-| Тип | Color | Line | Head | Когда |
+| Type | Color | Line | Head | When |
 |-----|-------|------|------|-------|
-| `sync` | `green` | `solid` | `normal` | REST, gRPC, JDBC — запрос-ответ |
+| `sync` | `green` | `solid` | `normal` | REST, gRPC, JDBC: request-response |
 | `async` | `amber` | `dashed` | `open` | Kafka, RabbitMQ — fire-and-forget |
-| `publishes` | `amber` | `dashed` | `open` | Публикация событий в брокер |
-| `subscribes` | `green` | `dotted` | `diamond` | Подписка на события |
-| `owns` | `primary` | `dotted` | `diamond` | Владение данными (golden source) |
-| `reads` | `muted` | `dotted` | `open` | Чтение чужих данных (CDC, API) |
-| `writes` | `red` | `dotted` | `normal` | Запись в чужие данные |
+| `publishes` | `amber` | `dashed` | `open` | Publishing events to a broker |
+| `subscribes` | `green` | `dotted` | `diamond` | Subscribing to events |
+| `owns` | `primary` | `dotted` | `diamond` | Data ownership (golden source) |
+| `reads` | `muted` | `dotted` | `open` | Reading data owned by others (CDC, API) |
+| `writes` | `red` | `dotted` | `normal` | Writing to data owned by others |
 | `persists` | `gray` | `dashed` | `normal` | dataStore → dataEntity |
 
 ---
 
-## 4. Типы view и их назначение
+## 4. View types and their purpose
 
-Каждый view отвечает на конкретный вопрос. Если вопрос не сформулирован — view не нужен.
+Each view answers a specific question. If the question has not been formulated, the view is not needed.
 
 ### 4.1 Landscape (index)
 
-**Вопрос:** «Из чего состоит наш IT-ландшафт?»
+**Question:** "What does our IT landscape consist of?"
 
-**Аудитория:** CTO, новый сотрудник, внешний аудитор.
+**Audience:** CTO, new employee, external auditor.
 
-**Что показывает:**
-- Все domain groups, domains и systems (L1 → L2 → L3)
-- Внешних акторов (customer, operator)
-- Внешние системы (CBR, Visa, SWIFT)
-- Ключевые межгрупповые связи
+**What it shows:**
+- All domain groups, domains and systems (L1 → L2 → L3)
+- External actors (customer, operator)
+- External systems (central bank, Visa, SWIFT)
+- Key relationships between groups
 
-**Что НЕ показывает:** subsystems, appFunctions, data entities, deployment.
+**What it does NOT show:** subsystems, appFunctions, data entities, deployment.
 
-**navigateTo:** каждый domain — ссылка на domain view.
+**navigateTo:** each domain links to its domain view.
 
 ```likec4
 views {
@@ -207,38 +207,38 @@ views {
     include customer, operator, cbr, visa, swift
     include customer -> bank.business.channels.*
     include operator -> bank.business.channels.*
-    // navigateTo на domain views
+    // navigateTo to domain views
     include bank.business.payments with { navigateTo domain_payments }
     autoLayout TopBottom
   }
 }
 ```
 
-### 4.2 Domain view — интеграционная архитектура
+### 4.2 Domain view: integration architecture
 
-**Вопрос:** «Как системы этого домена взаимодействуют с остальным миром?»
+**Question:** "How do the systems of this domain interact with the rest of the world?"
 
-**Аудитория:** архитектор домена, тимлид, аналитик.
+**Audience:** domain architect, team lead, analyst.
 
-**Что показывает:**
-- Все системы домена
-- ВСЕ входящие связи (кто вызывает наши системы)
-- ВСЕ исходящие связи (кого вызывают наши системы)
-- Внешние системы-контрагенты
+**What it shows:**
+- All systems of the domain
+- ALL incoming relationships (who calls our systems)
+- ALL outgoing relationships (whom our systems call)
+- External counterpart systems
 
-**Что НЕ показывает:** внутренности систем (subsystems), внутренние связи чужих доменов.
+**What it does NOT show:** system internals (subsystems), internal relationships of other domains.
 
-**navigateTo:** каждая система — ссылка на system view.
+**navigateTo:** each system links to its system view.
 
-**Scope:** всегда привязан к конкретному домену через `view X of {path}`.
+**Scope:** always bound to a specific domain through `view X of {path}`.
 
 ```likec4
 views {
   view domain_payments of bank.business.payments {
     title 'Payments — Integration Architecture'
-    include *                                    // все системы домена
-    include -> bank.business.payments.* ->       // все входящие/исходящие
-    // navigateTo на system views
+    include *                                    // all systems of the domain
+    include -> bank.business.payments.* ->       // all incoming/outgoing
+    // navigateTo to system views
     include bank.business.payments.payment_hub with { navigateTo system_paymenthub }
     include bank.business.payments.card_processing with { navigateTo system_cardprocessing }
     autoLayout TopBottom
@@ -246,21 +246,21 @@ views {
 }
 ```
 
-**Почему именно «интеграционная архитектура»:** этот view показывает контракты между доменами. Архитектор домена видит все точки зависимости — кто от него зависит и от кого зависит он.
+**Why exactly "integration architecture":** this view shows the contracts between domains. The domain architect sees all dependency points: who depends on them and whom they depend on.
 
-### 4.3 System view — функциональная архитектура
+### 4.3 System view: functional architecture
 
-**Вопрос:** «Что внутри этой системы? Из каких модулей и функций она состоит?»
+**Question:** "What is inside this system? Which modules and functions does it consist of?"
 
-**Аудитория:** тимлид, разработчик, новый инженер в команде.
+**Audience:** team lead, developer, new engineer on the team.
 
-**Что показывает:**
-- Подсистемы (L4) внутри системы
-- Прикладные функции (L5) внутри подсистем
-- Внутренние связи между подсистемами
-- Входящие/исходящие связи системы (но НЕ внутренности соседей)
+**What it shows:**
+- Subsystems (L4) inside the system
+- Application functions (L5) inside subsystems
+- Internal relationships between subsystems
+- Incoming/outgoing relationships of the system (but NOT the internals of its neighbors)
 
-**Что НЕ показывает:** deployment, data entities, внутренности других систем.
+**What it does NOT show:** deployment, data entities, internals of other systems.
 
 **Scope:** `view X of {domain}.{system}`.
 
@@ -269,27 +269,27 @@ views {
   view system_paymenthub of bank.business.payments.payment_hub {
     title 'Payment Hub — Functional Architecture'
     include *                                        // subsystems + appFunctions
-    include -> bank.business.payments.payment_hub -> // внешние связи
+    include -> bank.business.payments.payment_hub -> // external relationships
     autoLayout TopBottom
   }
 }
 ```
 
-**Критерий полноты:** если system view показывает только сам system без вложенных элементов — модель неполная. Каждая система должна быть декомпозирована минимум до L4.
+**Completeness criterion:** if a system view shows only the system itself with no nested elements, the model is incomplete. Every system must be decomposed at least to L4.
 
-### 4.4 System deployment view — где развёрнута система
+### 4.4 System deployment view: where the system is deployed
 
-**Вопрос:** «На какой инфраструктуре работает эта конкретная система?»
+**Question:** "What infrastructure does this particular system run on?"
 
-**Аудитория:** DevOps, SRE, инженер на дежурстве.
+**Audience:** DevOps, SRE, on-call engineer.
 
-**Что показывает:**
-- Только те инфра-ноды, на которых размещены компоненты этой системы
-- Путь: site → segment → cluster → namespace/VM → instance
+**What it shows:**
+- Only the infrastructure nodes that host components of this system
+- The path: site → segment → cluster → namespace/VM → instance
 
-**Что НЕ показывает:** соседние системы, весь ЦОД, другие namespace.
+**What it does NOT show:** neighboring systems, the whole data center, other namespaces.
 
-**Scope:** per-system. Файл: `systems/{id}/deployment.c4`.
+**Scope:** per-system. File: `systems/{id}/deployment.c4`.
 
 ```likec4
 // systems/payment_hub/deployment.c4
@@ -317,20 +317,20 @@ views {
 }
 ```
 
-**Почему per-system, а не весь ЦОД:** дежурный инженер в 3 часа ночи должен видеть только то, что относится к его системе. Обзор всего ЦОД — это отдельный view для инфраструктурной команды.
+**Why per-system and not the whole data center:** an on-call engineer at 3 a.m. must see only what relates to their system. An overview of the whole data center is a separate view for the infrastructure team.
 
-### 4.5 Deployment overview — обзор инфраструктуры
+### 4.5 Deployment overview: infrastructure overview
 
-**Вопрос:** «Как выглядит наша инфраструктура целиком?»
+**Question:** "What does our infrastructure look like as a whole?"
 
-**Аудитория:** инфраструктурная команда, CISO, аудитор.
+**Audience:** infrastructure team, CISO, auditor.
 
-**Что показывает:**
-- Все environments (prod, staging)
-- Все sites (ЦОД)
-- Все segments, clusters, серверы
+**What it shows:**
+- All environments (prod, staging)
+- All sites (data centers)
+- All segments, clusters, servers
 
-**Ограничение LikeC4:** оператор `.**` не работает в deployment views. Используйте star-chain:
+**LikeC4 limitation:** the `.**` operator does not work in deployment views. Use a star-chain:
 
 ```likec4
 views {
@@ -349,29 +349,29 @@ views {
 }
 ```
 
-### 4.6 Custom views — произвольные срезы
+### 4.6 Custom views: arbitrary slices
 
-**Вопрос:** любой вопрос, который не покрывается стандартными views.
+**Question:** any question that the standard views do not cover.
 
-**Примеры:**
-- «Что входит в PCI-DSS scope?»
-- «Кто владеет какими данными?»
-- «Что сломается, если упадёт Payment Hub?» (blast radius)
-- «Какие системы обрабатывают PII?»
+**Examples:**
+- "What is in PCI-DSS scope?"
+- "Who owns which data?"
+- "What breaks if Payment Hub goes down?" (blast radius)
+- "Which systems process PII?"
 
-**Техники построения:**
+**Construction techniques:**
 
-| Техника | Синтаксис | Когда |
+| Technique | Syntax | When |
 |---------|-----------|-------|
-| Явный список | `include system_a, system_b` | Точно знаете, что показать |
-| Фильтр по kind | `include * where kind is system` | Все элементы одного типа |
-| Фильтр по тегу | `include * where tag is #pci_dss` | Семантический срез |
-| Wildcard потомки | `include bank.business.payments.**` | Всё внутри scope |
-| Связи элемента | `include -> payment_hub ->` | Blast radius |
-| Стиль-оверлей | `style system_x { color red }` | Визуальное выделение |
+| Explicit list | `include system_a, system_b` | You know exactly what to show |
+| Filter by kind | `include * where kind is system` | All elements of one type |
+| Filter by tag | `include * where tag is #pci_dss` | Semantic slice |
+| Wildcard descendants | `include bank.business.payments.**` | Everything inside the scope |
+| Element relationships | `include -> payment_hub ->` | Blast radius |
+| Style overlay | `style system_x { color red }` | Visual highlighting |
 
 ```likec4
-// Пример: PCI-DSS scope
+// Example: PCI-DSS scope
 views {
   view custom_pci {
     title 'PCI-DSS Scope'
@@ -387,28 +387,28 @@ views {
 }
 ```
 
-**Правило именования:** custom views имеют префикс `custom_`.
+**Naming rule:** custom views have the `custom_` prefix.
 
 ---
 
-## 5. Deployment модель
+## 5. Deployment model
 
-### Иерархия deployment nodes
+### Deployment node hierarchy
 
 ```
 environment (prod, staging, dev)
-└── site (= ЦОД / площадка)
+└── site (= data center / location)
     └── segment (DMZ, Application, Data, Management)
-        └── cluster / server (k8s, физический сервер, hypervisor)
-            └── namespace / vm (k8s namespace, виртуальная машина)
-                └── instanceOf (экземпляр элемента модели)
+        └── cluster / server (k8s, physical server, hypervisor)
+            └── namespace / vm (k8s namespace, virtual machine)
+                └── instanceOf (instance of a model element)
 ```
 
-**Правило:** site = ЦОД. Это один уровень, не два. Если у вас одна площадка с одним ЦОД — это один site.
+**Rule:** site = data center. This is one level, not two. If you have one location with one data center, it is one site.
 
 ### Deployment node kinds
 
-| Kind | Notation | Стиль | Когда |
+| Kind | Notation | Style | When |
 |------|----------|-------|-------|
 | `environment` | Environment | primary | prod, staging, dev |
 | `site` | Site / Data Center | secondary, dashed | DC-1 Moscow, DC-2 SPb |
@@ -420,11 +420,11 @@ environment (prod, staging, dev)
 | `storage` | Storage | gray, storage shape | Oracle RAC, PostgreSQL |
 | `infraSoftware` | Infrastructure Software | gray | Kafka, Prometheus, Vault |
 
-### Принцип разделения: инфраструктура отдельно от приложений
+### Separation principle: infrastructure apart from applications
 
-**Инфраструктурные файлы** (`infrastructure/*.c4`) описывают ТОЛЬКО топологию — environments, sites, segments, clusters, серверы. Никаких `instanceOf`.
+**Infrastructure files** (`infrastructure/*.c4`) describe ONLY the topology: environments, sites, segments, clusters, servers. No `instanceOf`.
 
-**Per-system файлы** (`systems/{id}/deployment.c4`) описывают ТОЛЬКО размещение — `extend` инфраструктурного узла + `instanceOf` элементов модели.
+**Per-system files** (`systems/{id}/deployment.c4`) describe ONLY the placement: `extend` of an infrastructure node + `instanceOf` of model elements.
 
 ```
 infrastructure/
@@ -435,84 +435,84 @@ systems/payment_hub/
 └── deployment.c4        # deployment { extend prod.dc1.app.k8s.ns_payments { instanceOf ... } }
 ```
 
-**Почему:** инфраструктура меняется редко и одна на всех. Размещение систем меняется часто и принадлежит команде системы.
+**Why:** infrastructure changes rarely and is shared by everyone. System placement changes often and belongs to the system's team.
 
-### System tags для deployment
+### System tags for deployment
 
-Каждая система автоматически получает тег `#system_{system_c4_id}`. Все вложенные элементы (subsystems, appFunctions) наследуют этот тег. Это позволяет фильтровать deployment views по системе.
+Every system automatically gets the tag `#system_{system_c4_id}`. All nested elements (subsystems, appFunctions) inherit this tag. This makes it possible to filter deployment views by system.
 
 ---
 
-## 6. Связи (relationships)
+## 6. Relationships
 
-### Принципы
+### Principles
 
-1. **Связь описывается один раз, от источника.** `payment_hub -> core_banking`, не наоборот.
-2. **Каждая связь имеет label (что делает) и technology (как).** Связь без technology — неполная.
-3. **Межсистемные связи живут в `integrations.c4`.** Внутрисистемные — в `systems/{id}/model.c4`.
-4. **Тип связи определяет визуальный стиль.** sync = сплошная зелёная, async = пунктирная жёлтая.
+1. **A relationship is described once, from the source.** `payment_hub -> core_banking`, not the other way round.
+2. **Every relationship has a label (what it does) and a technology (how).** A relationship without technology is incomplete.
+3. **Inter-system relationships live in `integrations.c4`.** Intra-system ones live in `systems/{id}/model.c4`.
+4. **The relationship type determines the visual style.** sync = solid green, async = dashed yellow.
 
-### Формат
+### Format
 
 ```likec4
-// Межсистемная
+// Inter-system
 bank.business.payments.payment_hub -[sync]-> bank.business.products.core_banking 'Debit/credit operations' {
   technology 'gRPC, Protobuf'
 }
 
-// Асинхронная через брокер
+// Asynchronous through a broker
 bank.business.payments.payment_hub -[async]-> bank.support.risk.aml 'AML screening' {
   technology 'Kafka, Avro'
 }
 
-// Данные
+// Data
 bank.business.products.core_banking -[owns]-> bank.do_customer 'Golden Source'
 bank.tech.analytics.dwh -[reads]-> bank.do_transactions 'CDC replication' {
   technology 'Debezium'
 }
 ```
 
-### Что НЕ является связью в модели
+### What is NOT a relationship in the model
 
-- Сетевые маршруты (L3/L4) — это deployment, не модель
-- Внутренние вызовы внутри одного subsystem — слишком детально
-- Зависимости сборки (Maven, npm) — не архитектурный уровень
+- Network routes (L3/L4): this is deployment, not the model
+- Internal calls inside one subsystem: too detailed
+- Build dependencies (Maven, npm): not an architectural level
 
 ---
 
-## 7. Метаданные и теги
+## 7. Metadata and tags
 
-### Обязательные метаданные
+### Required metadata
 
-| Поле | Где | Зачем |
+| Field | Where | Why |
 |------|-----|-------|
-| `metadata.archi_id` | Все элементы | Трассировка к исходному ArchiMate |
-| `description` | Все элементы | Краткое описание назначения |
-| `technology` | Системы, связи | Стек технологий |
+| `metadata.archi_id` | All elements | Traceability to the source ArchiMate |
+| `description` | All elements | Short description of the purpose |
+| `technology` | Systems, relationships | Technology stack |
 
-### Ограничения длины
+### Length limits
 
-- `description` на system/subsystem: **макс 500 символов**
-- `description` на appFunction: **макс 300 символов**
-- Если текст длиннее — обрезается с `...`
+- `description` on system/subsystem: **max 500 characters**
+- `description` on appFunction: **max 300 characters**
+- If the text is longer, it is truncated with `...`
 
-### Стандартные теги
+### Standard tags
 
-| Тег | Назначение |
+| Tag | Purpose |
 |-----|-----------|
-| `#system_{id}` | Автотег системы (для deployment фильтрации) |
+| `#system_{id}` | System auto-tag (for deployment filtering) |
 | `#critical` | Tier-1, SLA 99.99% |
-| `#pci_dss` | В scope PCI-DSS аудита |
-| `#pii` | Обрабатывает персональные данные |
-| `#golden_source` | Единственный владелец данных |
-| `#deprecated` | Выводится из эксплуатации |
-| `#planned` | Запланирована, ещё не в production |
-| `#external` | Внешняя система |
-| `#to_review` | Требует ревью архитектора |
+| `#pci_dss` | In PCI-DSS audit scope |
+| `#pii` | Processes personal data |
+| `#golden_source` | Sole owner of the data |
+| `#deprecated` | Being decommissioned |
+| `#planned` | Planned, not yet in production |
+| `#external` | External system |
+| `#to_review` | Requires architect review |
 
 ---
 
-## 8. Файловая структура
+## 8. File structure
 
 ```
 output/
@@ -540,68 +540,68 @@ output/
 └── maturity.json                            # Machine-readable maturity data
 ```
 
-### Правила именования файлов
+### File naming rules
 
-- Все имена в `kebab-case`
-- Домены: `model/domains/{domain_c4_id}.c4`
-- Системы: `systems/{system_c4_id}/model.c4` и `deployment.c4`
+- All names are in `kebab-case`
+- Domains: `model/domains/{domain_c4_id}.c4`
+- Systems: `systems/{system_c4_id}/model.c4` and `deployment.c4`
 - Views: `views/domains/{domain_c4_id}/functional.c4`
 
-### Правила именования идентификаторов (c4 id)
+### Identifier naming rules (c4 id)
 
-- Только `[a-z][a-z0-9_]*` — строчные буквы, цифры, подчёркивания
-- **Без дефисов** — LikeC4 парсит их как минус
-- Генерируются из имён через транслитерацию и нормализацию
+- Only `[a-z][a-z0-9_]*`: lowercase letters, digits, underscores
+- **No hyphens**: LikeC4 parses them as a minus sign
+- Generated from names through transliteration and normalization
 
 ---
 
-## 9. Чеклист качества модели
+## 9. Model quality checklist
 
-### Структура
-- [ ] Каждый element kind визуально отличим (цвет + форма + размер)
-- [ ] Нет двух kinds с одинаковым цветом, которые появляются на одном view
-- [ ] Каждая система декомпозирована минимум до L4 (subsystem)
-- [ ] Системы с >3 subsystems содержат appFunctions (L5)
+### Structure
+- [ ] Every element kind is visually distinguishable (color + shape + size)
+- [ ] No two kinds with the same color appear on one view
+- [ ] Every system is decomposed at least to L4 (subsystem)
+- [ ] Systems with >3 subsystems contain appFunctions (L5)
 
 ### Views
-- [ ] Landscape (index) показывает L1 → L2 → L3
-- [ ] Каждый domain имеет integration view
-- [ ] Каждая система имеет functional view (показывает до L5)
-- [ ] Каждая система имеет per-system deployment view
-- [ ] `navigateTo` связывает: landscape → domain → system
-- [ ] Ни один view не содержит >25 элементов
+- [ ] Landscape (index) shows L1 → L2 → L3
+- [ ] Every domain has an integration view
+- [ ] Every system has a functional view (shows down to L5)
+- [ ] Every system has a per-system deployment view
+- [ ] `navigateTo` connects: landscape → domain → system
+- [ ] No view contains >25 elements
 
-### Связи
-- [ ] Все inter-system relationships имеют `technology`
-- [ ] Каждая связь имеет label (что делает)
-- [ ] Нет дублирования связей (одна связь = одно направление)
-- [ ] Тип связи (sync/async) соответствует реальному протоколу
+### Relationships
+- [ ] All inter-system relationships have `technology`
+- [ ] Every relationship has a label (what it does)
+- [ ] No duplicate relationships (one relationship = one direction)
+- [ ] The relationship type (sync/async) matches the real protocol
 
 ### Deployment
-- [ ] Infrastructure файлы не содержат `instanceOf`
-- [ ] Per-system deployment файлы содержат `instanceOf` + targeted view
-- [ ] Deployment overview использует star-chain includes
-- [ ] Все системы размещены хотя бы в одном environment
+- [ ] Infrastructure files do not contain `instanceOf`
+- [ ] Per-system deployment files contain `instanceOf` + targeted view
+- [ ] Deployment overview uses star-chain includes
+- [ ] All systems are placed in at least one environment
 
-### Метаданные
-- [ ] Все элементы имеют `description`
-- [ ] Все системы имеют `technology`
-- [ ] Все системы имеют `#system_{id}` tag
-- [ ] `likec4 build` проходит без ошибок и без unresolved references
+### Metadata
+- [ ] All elements have `description`
+- [ ] All systems have `technology`
+- [ ] All systems have the `#system_{id}` tag
+- [ ] `likec4 build` passes without errors and without unresolved references
 
 ---
 
 ## 10. Anti-patterns
 
-### Не делайте так
+### Do not do this
 
-| Anti-pattern | Почему плохо | Как правильно |
+| Anti-pattern | Why it is bad | The right way |
 |-------------|-------------|---------------|
-| Один гигантский view со всеми системами и связями | Нечитаемо, >50 элементов | Декомпозиция на landscape + domain + system views |
-| БД как subsystem (`core_db = subsystem 'Core DB'`) | БД — это инфраструктура, не бизнес-функция | `core_db` → deployment model как storage node |
-| Цвет = команда-владелец | Цвет должен показывать тип, не оргструктуру | Используйте теги и metadata для ownership |
-| Dynamic views для sequence диаграмм | Слабая замена PlantUML, аналитики уже пишут их | Используйте PlantUML для sequences |
-| `integration_map` — все системы со всеми связями | Паутина, ничего не видно | Domain-scoped integration views |
-| Один deployment view = весь ЦОД | Бесполезно для дежурного инженера | Per-system deployment views |
-| `technology` пусто на связях | Невозможно понять, как системы общаются | Всегда указывайте протокол |
-| Дублирование описания в view и model | Рассинхрон неизбежен | Описание только в model, views — проекции |
+| One giant view with all systems and relationships | Unreadable, >50 elements | Decompose into landscape + domain + system views |
+| Database as a subsystem (`core_db = subsystem 'Core DB'`) | A database is infrastructure, not a business function | `core_db` → deployment model as a storage node |
+| Color = owning team | Color must show the type, not the org structure | Use tags and metadata for ownership |
+| Dynamic views for sequence diagrams | A weak substitute for PlantUML, which analysts already write | Use PlantUML for sequences |
+| `integration_map`: all systems with all relationships | A spider web, nothing is visible | Domain-scoped integration views |
+| One deployment view = the whole data center | Useless for the on-call engineer | Per-system deployment views |
+| `technology` empty on relationships | Impossible to understand how systems communicate | Always specify the protocol |
+| Duplicating the description in view and model | Drift is inevitable | Description only in the model, views are projections |

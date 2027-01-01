@@ -1,5 +1,5 @@
 views {
-  // Deployment overview — star-chain includes (** не работает в deployment views)
+  // Deployment overview: star-chain includes (** does not work in deployment views)
   deployment view deployment_overview {
     title 'Deployment Architecture — All Environments'
     include prod

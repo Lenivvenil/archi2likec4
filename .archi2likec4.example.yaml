@@ -60,7 +60,7 @@ extra_domain_patterns:
 
 # ── Quality gates ─────────────────────────────────────────────────────
 quality_gates:
-  # Fail if more than this fraction of solution-view elements is unresolved
+  # Has no effect at the moment: views are no longer generated from solution diagrams
   max_unresolved_ratio: 0.5
   # Warn if orphan function count exceeds threshold
   max_orphan_functions_warn: 5
@@ -68,8 +68,8 @@ quality_gates:
   max_unassigned_systems_warn: 20
 
 # ── Audit suppress-list ──────────────────────────────────────────────
-# Systems to exclude from AUDIT.md (accepted risks).
-# Listed systems will not appear in any QA incident table.
+# Systems to leave out of the web UI findings (accepted risks).
+# MATURITY.md is not affected.
 # audit_suppress:
 #   - LegacySystem
 #   - DeprecatedApp
@@ -100,12 +100,20 @@ quality_gates:
 #   - OldSystem
 #   - MigratedApp
 
+# ── Report language ────────────────────────────────────────────────────
+# Language of MATURITY.md and the web UI: ru (default) or en.
+# language: en
+
+# ── Folder of systems to review ───────────────────────────────────────
+# Systems in the Archi folder with this name get the tag #to_review.
+# trash_folder: "!TO_REVIEW"
+
 # ── Deployment environment ────────────────────────────────────────────
 # Environment name used in generated deployment views.
 # deployment_env: prod
 
 # ── Behaviour flags ───────────────────────────────────────────────────
-# Treat quality-gate warnings as errors (exit 1)
+# Treat quality-gate warnings and blocker gaps as errors (exit 1)
 strict: false
 
 # ── Metadata mapping ──────────────────────────────────────────────────
@@ -115,7 +123,9 @@ strict: false
 #   "My Custom Property": my_custom_key
 #   "Owner": owner
 
-# Keys that count as "filled" when checking QA-2 (empty card) incidents.
+# The metadata keys to write, in this order. A system without the property gets TBD, and
+# check QA-2 (empty card) reports a system that has none of them.
+# A new key from property_map is written only when it is listed here. The list replaces the default.
 # standard_keys:
 #   - ci
 #   - full_name
@@ -130,19 +140,22 @@ strict: false
 # sync_target: /path/to/your/companion-repo
 
 # Paths at the top level of the sync target that are NEVER overwritten.
-# Extends the built-in protected list (.gitignore, README.md, etc.).
+# The list REPLACES the built-in one, so repeat the names that you still need. Built in: .gitignore,
+# .gitlab-ci.yml, .gitlab, .yamllint.yml, AGENTS.md, CLAUDE.md, README.md, adr, dist, fitness, portal,
+# public, static, likec4.generated.ts, gitlab-ci.yml.
 # sync_protected_top:
+#   - README.md
 #   - AGENTS.md
 #   - adr/
 
-# Nested paths inside the sync target that are NEVER overwritten.
+# Nested paths inside the sync target that are NEVER overwritten. Replaces the built-in list as well.
 # sync_protected_paths:
 #   - scripts/.gitkeep
 #   - scripts/validate_domains.py
 
 # ── Extra view-name patterns ──────────────────────────────────────────
-# Additional regex patterns for solution-view name matching.
-# Useful for locale-specific view naming (e.g., Russian).
+# Regex patterns for the names of solution diagrams in other languages.
+# The three Russian patterns below are the built-in default.
 # Format: pattern: <regex>, view_type: functional|integration|deployment
 #
 # These extend the built-in English patterns.
@@ -172,7 +185,7 @@ strict: false
 #   appFunction: rectangle
 #   dataEntity: document
 #   dataStore: cylinder
-#   infraNode: rectangle
+#   server: rectangle
 #   infraSoftware: cylinder
 #
 # spec_tags:

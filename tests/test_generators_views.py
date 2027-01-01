@@ -157,7 +157,7 @@ class TestGenerateDeploymentView:
 
     def test_app_only_no_infra_fallback(self):
         """App paths without infra or deploy_targets → fallback include env.**."""
-        vd = self._vd('deployment_apponly', 'App Only', ['channels.efs'])
+        vd = self._vd('deployment_apponly', 'App Only', ['channels.erp'])
         ctx = ViewContext(archi_to_c4={}, sys_domain={}, tech_archi_to_c4={'infra-1': 'loc.cluster.node1'})
         lines = _generate_deployment_view(vd, ctx)
         content = '\n'.join(lines)
@@ -166,18 +166,18 @@ class TestGenerateDeploymentView:
 
     def test_enrichment_from_deploy_targets(self):
         """Infra paths enriched from deploy_targets produce targeted includes."""
-        vd = self._vd('deployment_enrich', 'Enriched', ['channels.efs'])
+        vd = self._vd('deployment_enrich', 'Enriched', ['channels.erp'])
         ctx = ViewContext(archi_to_c4={}, sys_domain={}, tech_archi_to_c4={},
-                          deploy_targets={'channels.efs': {'loc.server1'}})
+                          deploy_targets={'channels.erp': {'loc.server1'}})
         lines = _generate_deployment_view(vd, ctx)
         content = '\n'.join(lines)
         assert 'include prod.loc.server1.**' in content
 
     def test_prefix_match_enrichment(self):
         """Subsystem deploy mappings picked up via prefix match; uses deployment_env."""
-        vd = self._vd('deployment_prefix', 'Prefix', ['channels.efs'])
+        vd = self._vd('deployment_prefix', 'Prefix', ['channels.erp'])
         ctx = ViewContext(archi_to_c4={}, sys_domain={}, tech_archi_to_c4={},
-                          deploy_targets={'channels.efs.subsys': {'loc.node2'}}, deployment_env='staging')
+                          deploy_targets={'channels.erp.subsys': {'loc.node2'}}, deployment_env='staging')
         lines = _generate_deployment_view(vd, ctx)
         content = '\n'.join(lines)
         assert 'include staging.loc.node2.**' in content
@@ -228,11 +228,11 @@ class TestGenerateFunctionalView:
 
     def test_single_system_scoped_view(self):
         """Single system produces a scoped 'of' view with include *."""
-        vd = self._vd('functional_myapp', 'Functional Architecture: MyApp', ['channels.efs'])
-        ctx = ViewContext(archi_to_c4={}, sys_domain={'efs': 'channels'}, sys_ids={'efs'})
+        vd = self._vd('functional_myapp', 'Functional Architecture: MyApp', ['channels.erp'])
+        ctx = ViewContext(archi_to_c4={}, sys_domain={'erp': 'channels'}, sys_ids={'erp'})
         lines = _generate_functional_view(vd, ctx)
         content = '\n'.join(lines)
-        assert 'view functional_myapp of channels.efs' in content
+        assert 'view functional_myapp of channels.erp' in content
         assert 'include *' in content
         assert 'exclude * where kind is dataEntity' in content
         assert 'exclude * where kind is dataStore' in content
@@ -240,15 +240,15 @@ class TestGenerateFunctionalView:
     def test_multi_system_primary_gets_wildcard(self):
         """Multi-system: primary system (most elements) gets .* include."""
         vd = self._vd('functional_multi', 'Functional Architecture: Multi', [
-            'channels.efs', 'channels.efs', 'channels.efs',  # 3 elements
+            'channels.erp', 'channels.erp', 'channels.erp',  # 3 elements
             'products.abs',  # 1 element
         ])
-        ctx = ViewContext(archi_to_c4={}, sys_domain={'efs': 'channels', 'abs': 'products'},
-                          sys_ids={'efs', 'abs'})
+        ctx = ViewContext(archi_to_c4={}, sys_domain={'erp': 'channels', 'abs': 'products'},
+                          sys_ids={'erp', 'abs'})
         lines = _generate_functional_view(vd, ctx)
         content = '\n'.join(lines)
         assert 'view functional_multi {' in content
-        assert 'channels.efs.*' in content
+        assert 'channels.erp.*' in content
         assert 'products.abs' in content
         # Non-primary should NOT have .*
         assert 'products.abs.*' not in content
@@ -272,18 +272,18 @@ class TestGenerateFunctionalView:
 
     def test_subdomain_path(self):
         """System in subdomain correctly resolved to 3-part path."""
-        vd = self._vd('functional_sub', 'Subdomain', ['channels.cards.efs'])
-        ctx = ViewContext(archi_to_c4={}, sys_domain={'efs': 'channels'},
-                          sys_subdomain={'efs': 'cards'}, sys_ids={'efs'})
+        vd = self._vd('functional_sub', 'Subdomain', ['channels.cards.erp'])
+        ctx = ViewContext(archi_to_c4={}, sys_domain={'erp': 'channels'},
+                          sys_subdomain={'erp': 'cards'}, sys_ids={'erp'})
         lines = _generate_functional_view(vd, ctx)
         content = '\n'.join(lines)
-        assert 'view functional_sub of channels.cards.efs' in content
+        assert 'view functional_sub of channels.cards.erp' in content
 
     def test_no_trailing_comma(self):
         """Last include line should not have trailing comma."""
-        vd = self._vd('functional_comma', 'Comma', ['channels.efs', 'products.abs'])
-        ctx = ViewContext(archi_to_c4={}, sys_domain={'efs': 'channels', 'abs': 'products'},
-                          sys_ids={'efs', 'abs'})
+        vd = self._vd('functional_comma', 'Comma', ['channels.erp', 'products.abs'])
+        ctx = ViewContext(archi_to_c4={}, sys_domain={'erp': 'channels', 'abs': 'products'},
+                          sys_ids={'erp', 'abs'})
         lines = _generate_functional_view(vd, ctx)
         include_section = [ln for ln in lines if ln.strip().startswith(('channels.', 'products.'))]
         assert not include_section[-1].endswith(',')
@@ -304,53 +304,53 @@ class TestGenerateIntegrationView:
     def test_basic_with_relationships(self):
         """Integration view with relationships includes system paths and edges."""
         vd = self._vd('integration_myapp', 'Integration Architecture: MyApp',
-                       ['channels.efs', 'products.abs'], relationship_archi_ids=['rel-1'])
+                       ['channels.erp', 'products.abs'], relationship_archi_ids=['rel-1'])
         ctx = ViewContext(
-            archi_to_c4={'sys-1': 'channels.efs', 'sys-2': 'products.abs'},
-            sys_domain={'efs': 'channels', 'abs': 'products'},
+            archi_to_c4={'sys-1': 'channels.erp', 'sys-2': 'products.abs'},
+            sys_domain={'erp': 'channels', 'abs': 'products'},
             rel_lookup={'rel-1': ('sys-1', 'sys-2', 'FlowRelationship')},
-            sys_ids={'efs', 'abs'},
+            sys_ids={'erp', 'abs'},
         )
         lines = _generate_integration_view(vd, ctx)
         content = '\n'.join(lines)
         assert 'view integration_myapp' in content
-        assert 'channels.efs -> products.abs' in content
+        assert 'channels.erp -> products.abs' in content
 
     def test_structural_rels_skipped(self):
         """Structural relationships are excluded from integration views."""
-        vd = self._vd('integration_struct', 'Structural', ['channels.efs', 'products.abs'],
+        vd = self._vd('integration_struct', 'Structural', ['channels.erp', 'products.abs'],
                        relationship_archi_ids=['rel-1'])
         ctx = ViewContext(
-            archi_to_c4={'sys-1': 'channels.efs', 'sys-2': 'products.abs'},
-            sys_domain={'efs': 'channels', 'abs': 'products'},
+            archi_to_c4={'sys-1': 'channels.erp', 'sys-2': 'products.abs'},
+            sys_domain={'erp': 'channels', 'abs': 'products'},
             rel_lookup={'rel-1': ('sys-1', 'sys-2', 'CompositionRelationship')},
-            sys_ids={'efs', 'abs'},
+            sys_ids={'erp', 'abs'},
         )
         lines = _generate_integration_view(vd, ctx)
         content = '\n'.join(lines)
-        assert 'channels.efs -> products.abs' not in content
+        assert 'channels.erp -> products.abs' not in content
 
     def test_orphan_removal(self):
         """Systems not in any relationship pair are removed."""
-        vd = self._vd('integration_orphan', 'Orphan', ['channels.efs', 'products.abs', 'infra.monitor'],
+        vd = self._vd('integration_orphan', 'Orphan', ['channels.erp', 'products.abs', 'infra.monitor'],
                        relationship_archi_ids=['rel-1'])
         ctx = ViewContext(
-            archi_to_c4={'sys-1': 'channels.efs', 'sys-2': 'products.abs', 'sys-3': 'infra.monitor'},
-            sys_domain={'efs': 'channels', 'abs': 'products', 'monitor': 'infra'},
+            archi_to_c4={'sys-1': 'channels.erp', 'sys-2': 'products.abs', 'sys-3': 'infra.monitor'},
+            sys_domain={'erp': 'channels', 'abs': 'products', 'monitor': 'infra'},
             rel_lookup={'rel-1': ('sys-1', 'sys-2', 'FlowRelationship')},
-            sys_ids={'efs', 'abs', 'monitor'},
+            sys_ids={'erp', 'abs', 'monitor'},
         )
         lines = _generate_integration_view(vd, ctx)
         content = '\n'.join(lines)
         assert 'infra.monitor' not in content
-        assert 'channels.efs' in content
+        assert 'channels.erp' in content
 
     def test_entity_cap_excludes_excess(self, caplog):
         """Entities exceeding cap are excluded with comment."""
         import logging
         entities = [f'de_entity{i}' for i in range(15)]
-        vd = self._vd('integration_cap', 'Cap', ['channels.efs'], entity_paths=entities)
-        ctx = ViewContext(archi_to_c4={}, sys_domain={'efs': 'channels'}, sys_ids={'efs'})
+        vd = self._vd('integration_cap', 'Cap', ['channels.erp'], entity_paths=entities)
+        ctx = ViewContext(archi_to_c4={}, sys_domain={'erp': 'channels'}, sys_ids={'erp'})
         with caplog.at_level(logging.INFO):
             lines = _generate_integration_view(vd, ctx)
         content = '\n'.join(lines)
@@ -366,9 +366,9 @@ class TestGenerateIntegrationView:
 
     def test_entity_cap_includes_within_limit(self):
         """Entities within cap are included."""
-        vd = self._vd('integration_ent', 'Entities', ['channels.efs'],
+        vd = self._vd('integration_ent', 'Entities', ['channels.erp'],
                        entity_paths=['de_account', 'de_card'])
-        ctx = ViewContext(archi_to_c4={}, sys_domain={'efs': 'channels'}, sys_ids={'efs'})
+        ctx = ViewContext(archi_to_c4={}, sys_domain={'erp': 'channels'}, sys_ids={'erp'})
         lines = _generate_integration_view(vd, ctx)
         content = '\n'.join(lines)
         assert 'de_account' in content
@@ -377,19 +377,19 @@ class TestGenerateIntegrationView:
     def test_promoted_parent_fanout(self):
         """Promoted parent fans out to children in relationship endpoints."""
         vd = self._vd('integration_fanout', 'Fanout',
-                       ['channels.efs_card', 'channels.efs_loan', 'products.abs'],
+                       ['channels.erp_card', 'channels.erp_loan', 'products.abs'],
                        relationship_archi_ids=['rel-1'])
         ctx = ViewContext(
             archi_to_c4={'sys-2': 'products.abs'},
-            sys_domain={'efs_card': 'channels', 'efs_loan': 'channels', 'abs': 'products'},
-            promoted_archi_to_c4={'parent-1': ['channels.efs_card', 'channels.efs_loan']},
+            sys_domain={'erp_card': 'channels', 'erp_loan': 'channels', 'abs': 'products'},
+            promoted_archi_to_c4={'parent-1': ['channels.erp_card', 'channels.erp_loan']},
             rel_lookup={'rel-1': ('parent-1', 'sys-2', 'FlowRelationship')},
-            sys_ids={'efs_card', 'efs_loan', 'abs'},
+            sys_ids={'erp_card', 'erp_loan', 'abs'},
         )
         lines = _generate_integration_view(vd, ctx)
         content = '\n'.join(lines)
-        assert 'channels.efs_card -> products.abs' in content
-        assert 'channels.efs_loan -> products.abs' in content
+        assert 'channels.erp_card -> products.abs' in content
+        assert 'channels.erp_loan -> products.abs' in content
 
     def test_qa11_warning(self, caplog):
         """QA-11 warning emitted when element count exceeds threshold."""
@@ -408,13 +408,13 @@ class TestGenerateIntegrationView:
 
     def test_no_trailing_comma(self):
         """Last include line should not have trailing comma."""
-        vd = self._vd('integration_comma', 'Comma', ['channels.efs', 'products.abs'],
+        vd = self._vd('integration_comma', 'Comma', ['channels.erp', 'products.abs'],
                        relationship_archi_ids=['rel-1'])
         ctx = ViewContext(
-            archi_to_c4={'sys-1': 'channels.efs', 'sys-2': 'products.abs'},
-            sys_domain={'efs': 'channels', 'abs': 'products'},
+            archi_to_c4={'sys-1': 'channels.erp', 'sys-2': 'products.abs'},
+            sys_domain={'erp': 'channels', 'abs': 'products'},
             rel_lookup={'rel-1': ('sys-1', 'sys-2', 'FlowRelationship')},
-            sys_ids={'efs', 'abs'},
+            sys_ids={'erp', 'abs'},
         )
         lines = _generate_integration_view(vd, ctx)
         include_lines = [ln for ln in lines if '->' in ln or ln.strip().startswith(('channels.', 'products.'))]
@@ -422,8 +422,8 @@ class TestGenerateIntegrationView:
 
     def test_exclude_datastore(self):
         """Integration view always has exclude dataStore."""
-        vd = self._vd('integration_ds', 'DataStore', ['channels.efs'])
-        ctx = ViewContext(archi_to_c4={}, sys_domain={'efs': 'channels'}, sys_ids={'efs'})
+        vd = self._vd('integration_ds', 'DataStore', ['channels.erp'])
+        ctx = ViewContext(archi_to_c4={}, sys_domain={'erp': 'channels'}, sys_ids={'erp'})
         lines = _generate_integration_view(vd, ctx)
         content = '\n'.join(lines)
         assert 'exclude * where kind is dataStore' in content
@@ -478,30 +478,30 @@ class TestBuildViewContext:
 class TestGenerateSolutionViews:
     def test_functional_single_system(self):
         sv = SolutionView(
-            name='functional_architecture.AutoRepay',
+            name='functional_architecture.AutoPay',
             view_type='functional',
             solution='auto_repay',
             element_archi_ids=['sys-1'],
         )
-        archi_to_c4 = {'sys-1': 'channels.efs'}
-        ctx = build_view_context(archi_to_c4, {'efs': 'channels'})
+        archi_to_c4 = {'sys-1': 'channels.erp'}
+        ctx = build_view_context(archi_to_c4, {'erp': 'channels'})
         files, unresolved, total = generate_solution_views([sv], ctx)
         assert 'auto_repay' in files
         content = files['auto_repay']
-        assert 'view functional_auto_repay of channels.efs' in content
+        assert 'view functional_auto_repay of channels.erp' in content
         assert unresolved == 0
         assert total == 1
 
     def test_integration_with_relationships(self):
         sv = SolutionView(
-            name='integration_architecture.AutoRepay',
+            name='integration_architecture.AutoPay',
             view_type='integration',
             solution='auto_repay',
             element_archi_ids=['sys-1', 'sys-2'],
             relationship_archi_ids=['rel-1'],
         )
         archi_to_c4 = {
-            'sys-1': 'channels.efs',
+            'sys-1': 'channels.erp',
             'sys-2': 'products.abs',
         }
         rels = [
@@ -511,10 +511,10 @@ class TestGenerateSolutionViews:
                 target_type='ApplicationComponent', target_id='sys-2',
             ),
         ]
-        ctx = build_view_context(archi_to_c4, {'efs': 'channels', 'abs': 'products'}, rels)
+        ctx = build_view_context(archi_to_c4, {'erp': 'channels', 'abs': 'products'}, rels)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['auto_repay']
-        assert 'channels.efs -> products.abs' in content
+        assert 'channels.erp -> products.abs' in content
 
     def test_structural_rels_skipped_in_integration(self):
         sv = SolutionView(
@@ -525,7 +525,7 @@ class TestGenerateSolutionViews:
             relationship_archi_ids=['rel-1'],
         )
         archi_to_c4 = {
-            'sys-1': 'channels.efs',
+            'sys-1': 'channels.erp',
             'sys-2': 'products.abs',
         }
         rels = [
@@ -535,11 +535,11 @@ class TestGenerateSolutionViews:
                 target_type='ApplicationComponent', target_id='sys-2',
             ),
         ]
-        ctx = build_view_context(archi_to_c4, {'efs': 'channels', 'abs': 'products'}, rels)
+        ctx = build_view_context(archi_to_c4, {'erp': 'channels', 'abs': 'products'}, rels)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['test']
         # Should NOT contain direct relationship (structural filtered)
-        assert 'channels.efs -> products.abs' not in content
+        assert 'channels.erp -> products.abs' not in content
 
     def test_integration_no_wildcard_fallback(self):
         """Integration view with no resolved rels should NOT emit wildcard edges."""
@@ -551,16 +551,16 @@ class TestGenerateSolutionViews:
             relationship_archi_ids=[],
         )
         archi_to_c4 = {
-            'sys-1': 'channels.efs',
+            'sys-1': 'channels.erp',
             'sys-2': 'products.abs',
         }
-        ctx = build_view_context(archi_to_c4, {'efs': 'channels', 'abs': 'products'}, [])
+        ctx = build_view_context(archi_to_c4, {'erp': 'channels', 'abs': 'products'}, [])
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['no_rels']
         assert '-> *' not in content
         assert '* ->' not in content
         # Systems should still be included
-        assert 'channels.efs' in content
+        assert 'channels.erp' in content
 
     def test_integration_promoted_parent_fanout(self):
         """P1-5: promoted parent archi_id should fan out in relationship endpoints."""
@@ -573,12 +573,12 @@ class TestGenerateSolutionViews:
         )
         # parent-1 is a promoted parent — NOT in archi_to_c4, only in promoted map
         archi_to_c4 = {
-            'child-a': 'channels.efs_card',
-            'child-b': 'channels.efs_loan',
+            'child-a': 'channels.erp_card',
+            'child-b': 'channels.erp_loan',
             'sys-2': 'products.abs',
         }
         promoted_archi_to_c4 = {
-            'parent-1': ['channels.efs_card', 'channels.efs_loan'],
+            'parent-1': ['channels.erp_card', 'channels.erp_loan'],
         }
         rels = [
             RawRelationship(
@@ -588,13 +588,13 @@ class TestGenerateSolutionViews:
             ),
         ]
         ctx = build_view_context(
-            archi_to_c4, {'efs_card': 'channels', 'efs_loan': 'channels', 'abs': 'products'},
+            archi_to_c4, {'erp_card': 'channels', 'erp_loan': 'channels', 'abs': 'products'},
             rels, promoted_archi_to_c4=promoted_archi_to_c4)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['test']
         # Fan-out: promoted parent → both children create relationships
-        assert 'channels.efs_card -> products.abs' in content
-        assert 'channels.efs_loan -> products.abs' in content
+        assert 'channels.erp_card -> products.abs' in content
+        assert 'channels.erp_loan -> products.abs' in content
 
     def test_empty_when_no_resolved_paths(self):
         sv = SolutionView(
@@ -635,9 +635,9 @@ class TestGenerateSolutionViews:
             solution='mixed',
             element_archi_ids=['sys-1', 'do-1', 'unknown-1'],
         )
-        archi_to_c4 = {'sys-1': 'channels.efs', 'do-1': 'de_account'}
+        archi_to_c4 = {'sys-1': 'channels.erp', 'do-1': 'de_account'}
         entity_archi_ids = {'do-1'}
-        ctx = build_view_context(archi_to_c4, {'efs': 'channels'}, entity_archi_ids=entity_archi_ids)
+        ctx = build_view_context(archi_to_c4, {'erp': 'channels'}, entity_archi_ids=entity_archi_ids)
         _, unresolved, total = generate_solution_views([sv], ctx)
         # total should be 2 (sys-1 + unknown-1), not 3 (do-1 is filtered)
         assert total == 2
@@ -651,9 +651,9 @@ class TestGenerateSolutionViews:
             solution='mixed_int',
             element_archi_ids=['sys-1', 'do-1', 'unknown-1'],
         )
-        archi_to_c4 = {'sys-1': 'channels.efs', 'do-1': 'de_account'}
+        archi_to_c4 = {'sys-1': 'channels.erp', 'do-1': 'de_account'}
         entity_archi_ids = {'do-1'}
-        ctx = build_view_context(archi_to_c4, {'efs': 'channels'}, entity_archi_ids=entity_archi_ids)
+        ctx = build_view_context(archi_to_c4, {'erp': 'channels'}, entity_archi_ids=entity_archi_ids)
         _, unresolved, total = generate_solution_views([sv], ctx)
         # total should be 2 (sys-1 + unknown-1), not 3 (do-1 is entity)
         assert total == 2
@@ -667,9 +667,9 @@ class TestGenerateSolutionViews:
             solution='app_only',
             element_archi_ids=['ac-1'],
         )
-        archi_to_c4 = {'ac-1': 'channels.efs'}
-        deploy_map = [('channels.efs', 'server_1')]
-        ctx = build_view_context(archi_to_c4, {'efs': 'channels'}, deployment_map=deploy_map)
+        archi_to_c4 = {'ac-1': 'channels.erp'}
+        deploy_map = [('channels.erp', 'server_1')]
+        ctx = build_view_context(archi_to_c4, {'erp': 'channels'}, deployment_map=deploy_map)
         files, _, _ = generate_solution_views([sv], ctx)
         assert 'app_only' in files
         content = files['app_only']
@@ -680,10 +680,10 @@ class TestGenerateSolutionViews:
     def test_dispatcher_all_three_view_types_in_one_solution(self):
         """Dispatcher produces all three view types in a single solution file."""
         archi_to_c4 = {
-            'sys-1': 'channels.efs',
+            'sys-1': 'channels.erp',
             'sys-2': 'products.abs',
         }
-        sys_domain = {'efs': 'channels', 'abs': 'products'}
+        sys_domain = {'erp': 'channels', 'abs': 'products'}
         rels = [
             RawRelationship(
                 rel_id='rel-1', rel_type='FlowRelationship', name='pay',
@@ -691,7 +691,7 @@ class TestGenerateSolutionViews:
                 target_type='ApplicationComponent', target_id='sys-2',
             ),
         ]
-        deploy_map = [('channels.efs', 'server_1')]
+        deploy_map = [('channels.erp', 'server_1')]
         tech_archi_to_c4 = {'tech-1': 'server_1'}
         views = [
             SolutionView(name='sol.Pay', view_type='functional', solution='pay',
@@ -713,7 +713,7 @@ class TestGenerateSolutionViews:
         # Functional view title
         assert "Functional Architecture: Pay" in content
         # Integration view has relationship
-        assert 'channels.efs -> products.abs' in content
+        assert 'channels.erp -> products.abs' in content
         # Targeted include for deployment
         assert 'include prod.server_1.**' in content
         assert unresolved == 0
@@ -757,12 +757,12 @@ class TestSolutionViewDeployment:
             solution='payment_deploy',
             element_archi_ids=['ac-1', 'ac-2'],
         )
-        archi_to_c4 = {'ac-1': 'channels.efs', 'ac-2': 'products.abs'}
+        archi_to_c4 = {'ac-1': 'channels.erp', 'ac-2': 'products.abs'}
         deploy_map = [
-            ('channels.efs', 'dc.server_1'),
+            ('channels.erp', 'dc.server_1'),
             ('products.abs', 'dc.server_2'),
         ]
-        ctx = build_view_context(archi_to_c4, {'efs': 'channels', 'abs': 'products'},
+        ctx = build_view_context(archi_to_c4, {'erp': 'channels', 'abs': 'products'},
             deployment_map=deploy_map)
         files, unresolved, total = generate_solution_views([sv], ctx)
         assert 'payment_deploy' in files
@@ -816,20 +816,20 @@ class TestSolutionViewsSubdomainPaths:
     def test_functional_subdomain_single_system_scoped_view(self):
         """Functional view for a subdomain path should scope to the full 3-part path."""
         sv = SolutionView(
-            name='functional_architecture.AutoRepay',
+            name='functional_architecture.AutoPay',
             view_type='functional',
             solution='auto_repay',
             element_archi_ids=['sys-1'],
         )
-        # channels.retail.efs — subdomain path
-        archi_to_c4 = {'sys-1': 'channels.retail.efs'}
-        sys_domain = {'efs': 'channels'}
-        sys_subdomain = {'efs': 'retail'}
+        # channels.retail.erp — subdomain path
+        archi_to_c4 = {'sys-1': 'channels.retail.erp'}
+        sys_domain = {'erp': 'channels'}
+        sys_subdomain = {'erp': 'retail'}
         ctx = build_view_context(archi_to_c4, sys_domain, sys_subdomain=sys_subdomain)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['auto_repay']
         # Must scope to the system, not just the subdomain
-        assert 'view functional_auto_repay of channels.retail.efs' in content
+        assert 'view functional_auto_repay of channels.retail.erp' in content
         assert 'view functional_auto_repay of channels.retail {' not in content
 
     def test_integration_subdomain_same_subdomain_no_self_edge(self):
@@ -842,7 +842,7 @@ class TestSolutionViewsSubdomainPaths:
             relationship_archi_ids=['rel-1'],
         )
         archi_to_c4 = {
-            'sys-1': 'channels.retail.efs',
+            'sys-1': 'channels.retail.erp',
             'sys-2': 'channels.retail.cards',
         }
         rels = [
@@ -852,13 +852,13 @@ class TestSolutionViewsSubdomainPaths:
                 target_type='ApplicationComponent', target_id='sys-2',
             ),
         ]
-        sys_domain = {'efs': 'channels', 'cards': 'channels'}
-        sys_subdomain = {'efs': 'retail', 'cards': 'retail'}
+        sys_domain = {'erp': 'channels', 'cards': 'channels'}
+        sys_subdomain = {'erp': 'retail', 'cards': 'retail'}
         ctx = build_view_context(archi_to_c4, sys_domain, rels, sys_subdomain=sys_subdomain)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['retail']
         # The two systems are distinct — relationship must appear
-        assert 'channels.retail.efs -> channels.retail.cards' in content
+        assert 'channels.retail.erp -> channels.retail.cards' in content
 
     def test_integration_cross_domain_relationship(self):
         """Integration view: cross-domain subdomain paths produce correct endpoints."""
@@ -870,7 +870,7 @@ class TestSolutionViewsSubdomainPaths:
             relationship_archi_ids=['rel-1'],
         )
         archi_to_c4 = {
-            'sys-1': 'channels.retail.efs',
+            'sys-1': 'channels.retail.erp',
             'sys-2': 'products.abs',
         }
         rels = [
@@ -880,41 +880,41 @@ class TestSolutionViewsSubdomainPaths:
                 target_type='ApplicationComponent', target_id='sys-2',
             ),
         ]
-        sys_domain = {'efs': 'channels', 'abs': 'products'}
-        sys_subdomain = {'efs': 'retail'}
+        sys_domain = {'erp': 'channels', 'abs': 'products'}
+        sys_subdomain = {'erp': 'retail'}
         ctx = build_view_context(archi_to_c4, sys_domain, rels, sys_subdomain=sys_subdomain)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['cross']
-        assert 'channels.retail.efs -> products.abs' in content
+        assert 'channels.retail.erp -> products.abs' in content
 
     def test_functional_subsystem_path_collapses_to_system(self):
         """Functional view: deeper paths (system.subsystem) collapse to system path."""
         sv = SolutionView(
-            name='functional_architecture.AutoRepay',
+            name='functional_architecture.AutoPay',
             view_type='functional',
             solution='auto_repay',
             element_archi_ids=['fn-1'],
         )
-        # channels.retail.efs.do_loan — function inside subdomain system
-        archi_to_c4 = {'fn-1': 'channels.retail.efs.do_loan'}
-        sys_domain = {'efs': 'channels'}
-        sys_subdomain = {'efs': 'retail'}
+        # channels.retail.erp.do_loan — function inside subdomain system
+        archi_to_c4 = {'fn-1': 'channels.retail.erp.do_loan'}
+        sys_domain = {'erp': 'channels'}
+        sys_subdomain = {'erp': 'retail'}
         ctx = build_view_context(archi_to_c4, sys_domain, sys_subdomain=sys_subdomain)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['auto_repay']
-        # Should scope to channels.retail.efs, not channels.retail
-        assert 'of channels.retail.efs' in content
+        # Should scope to channels.retail.erp, not channels.retail
+        assert 'of channels.retail.erp' in content
 
     def test_functional_subsystem_not_confused_with_subdomain_system(self):
         """Subsystem path must not be treated as a subdomain.system path.
 
-        Scenario: system 'efs' has subsystem 'core' (path channels.efs.core).
-        Separately, system 'core' is in subdomain 'efs' (sys_subdomain['core']='efs').
-        Without sys_ids context the check sys_subdomain.get('core')=='efs' fires and
-        would return channels.efs.core as the system path for the subsystem.
+        Scenario: system 'erp' has subsystem 'core' (path channels.erp.core).
+        Separately, system 'core' is in subdomain 'erp' (sys_subdomain['core']='erp').
+        Without sys_ids context the check sys_subdomain.get('core')=='erp' fires and
+        would return channels.erp.core as the system path for the subsystem.
         With sys_ids, parts[2]='core' is verified to be a known system first —
-        but 'efs' (parts[1]) is NOT a known system in sys_domain for this element,
-        so the subsystem path should collapse to the system path channels.efs.
+        but 'erp' (parts[1]) is NOT a known system in sys_domain for this element,
+        so the subsystem path should collapse to the system path channels.erp.
         """
         sv = SolutionView(
             name='functional_architecture.Channels',
@@ -922,30 +922,30 @@ class TestSolutionViewsSubdomainPaths:
             solution='channels',
             element_archi_ids=['sub-1'],
         )
-        # channels.efs.core — subsystem 'core' under system 'efs'
-        # sys_domain contains 'efs' (real system) but NOT 'core' as a system in this scenario
-        archi_to_c4 = {'sub-1': 'channels.efs.core'}
-        # 'efs' is a real system (no subdomain); 'core' is a system in subdomain 'efs' elsewhere
-        # but here we only have 'efs' in sys_domain
-        sys_domain = {'efs': 'channels'}
-        # sys_subdomain says 'core' maps to subdomain 'efs'
-        sys_subdomain = {'core': 'efs'}
+        # channels.erp.core — subsystem 'core' under system 'erp'
+        # sys_domain contains 'erp' (real system) but NOT 'core' as a system in this scenario
+        archi_to_c4 = {'sub-1': 'channels.erp.core'}
+        # 'erp' is a real system (no subdomain); 'core' is a system in subdomain 'erp' elsewhere
+        # but here we only have 'erp' in sys_domain
+        sys_domain = {'erp': 'channels'}
+        # sys_subdomain says 'core' maps to subdomain 'erp'
+        sys_subdomain = {'core': 'erp'}
         ctx = build_view_context(archi_to_c4, sys_domain, sys_subdomain=sys_subdomain)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['channels']
-        # Should scope to channels.efs (the actual system), not channels.efs.core
+        # Should scope to channels.erp (the actual system), not channels.erp.core
         # because 'core' is not in sys_domain (not a known system in this context)
-        assert 'of channels.efs' in content
-        assert 'of channels.efs.core' not in content
+        assert 'of channels.erp' in content
+        assert 'of channels.erp.core' not in content
 
     def test_functional_subsystem_not_confused_with_cross_domain_system(self):
         """Subsystem path must not be treated as a subdomain.system path when the
         colliding system exists in sys_domain but belongs to a different domain.
 
-        Scenario: system 'efs' is in domain 'channels' (no subdomain).
+        Scenario: system 'erp' is in domain 'channels' (no subdomain).
         System 'core' is a real system in domain 'products' (sys_domain has it).
-        sys_subdomain says 'core' maps to subdomain 'efs'.
-        Path channels.efs.core is a subsystem of 'efs', NOT system 'core'.
+        sys_subdomain says 'core' maps to subdomain 'erp'.
+        Path channels.erp.core is a subsystem of 'erp', NOT system 'core'.
         The sys_ids guard alone is insufficient: 'core' IS in sys_ids, so the
         ambiguity is only resolved by also checking sys_domain['core']=='channels'.
         """
@@ -955,27 +955,27 @@ class TestSolutionViewsSubdomainPaths:
             solution='channels',
             element_archi_ids=['sub-1'],
         )
-        archi_to_c4 = {'sub-1': 'channels.efs.core'}
+        archi_to_c4 = {'sub-1': 'channels.erp.core'}
         # 'core' is a known system in sys_domain, but in domain 'products', not 'channels'
-        sys_domain = {'efs': 'channels', 'core': 'products'}
-        sys_subdomain = {'core': 'efs'}
+        sys_domain = {'erp': 'channels', 'core': 'products'}
+        sys_subdomain = {'core': 'erp'}
         ctx = build_view_context(archi_to_c4, sys_domain, sys_subdomain=sys_subdomain)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['channels']
-        # Should collapse to channels.efs (system), not channels.efs.core
-        assert 'of channels.efs' in content
-        assert 'of channels.efs.core' not in content
+        # Should collapse to channels.erp (system), not channels.erp.core
+        assert 'of channels.erp' in content
+        assert 'of channels.erp.core' not in content
 
     def test_functional_system_in_subdomain_with_same_name_as_sibling_system(self):
         """Path resolves to the subdomain.system form when sys_subdomain is authoritative.
 
-        Scenario: system 'efs' is in domain 'channels' (no subdomain).
-        System 'core' is ALSO in domain 'channels', assigned to subdomain 'efs'.
-        sys_subdomain = {'core': 'efs'} and sys_domain = {'efs': 'channels', 'core': 'channels'}.
-        Path 'channels.efs.core.fn' belongs to system 'core' (in subdomain 'efs'), NOT to
-        a subsystem of 'efs'.  A subsystem would not appear in sys_domain; since 'core' IS in
-        sys_domain, sys_subdomain.get('core')=='efs' is authoritative and the 3-part system
-        path channels.efs.core is correct.
+        Scenario: system 'erp' is in domain 'channels' (no subdomain).
+        System 'core' is ALSO in domain 'channels', assigned to subdomain 'erp'.
+        sys_subdomain = {'core': 'erp'} and sys_domain = {'erp': 'channels', 'core': 'channels'}.
+        Path 'channels.erp.core.fn' belongs to system 'core' (in subdomain 'erp'), NOT to
+        a subsystem of 'erp'.  A subsystem would not appear in sys_domain; since 'core' IS in
+        sys_domain, sys_subdomain.get('core')=='erp' is authoritative and the 3-part system
+        path channels.erp.core is correct.
         """
         sv = SolutionView(
             name='functional_architecture.Channels',
@@ -983,16 +983,16 @@ class TestSolutionViewsSubdomainPaths:
             solution='channels',
             element_archi_ids=['sub-1'],
         )
-        # 4-part path: domain.subdomain.system.fn (core is the system in subdomain efs)
-        archi_to_c4 = {'sub-1': 'channels.efs.core.fn'}
-        # Both 'efs' and 'core' are known systems in 'channels'; 'core' is in subdomain 'efs'
-        sys_domain = {'efs': 'channels', 'core': 'channels'}
-        sys_subdomain = {'core': 'efs'}
+        # 4-part path: domain.subdomain.system.fn (core is the system in subdomain erp)
+        archi_to_c4 = {'sub-1': 'channels.erp.core.fn'}
+        # Both 'erp' and 'core' are known systems in 'channels'; 'core' is in subdomain 'erp'
+        sys_domain = {'erp': 'channels', 'core': 'channels'}
+        sys_subdomain = {'core': 'erp'}
         ctx = build_view_context(archi_to_c4, sys_domain, sys_subdomain=sys_subdomain)
         files, _, _ = generate_solution_views([sv], ctx)
         content = files['channels']
-        # sys_subdomain is authoritative: core is in subdomain efs, so path is channels.efs.core
-        assert 'of channels.efs.core' in content
+        # sys_subdomain is authoritative: core is in subdomain erp, so path is channels.erp.core
+        assert 'of channels.erp.core' in content
 
 
 # ── _system_path_from_c4 ──────────────────────────────────────────────────
@@ -1058,28 +1058,28 @@ class TestDetectEnv:
     """Unit tests for _detect_env environment name extraction."""
 
     def test_dev_suffix(self):
-        assert _detect_env('EFS (Dev)', 'prod') == 'dev'
+        assert _detect_env('ERP (Dev)', 'prod') == 'dev'
 
     def test_dev_uppercase(self):
         assert _detect_env('DonoCRM (DEV)', 'prod') == 'dev'
 
     def test_test_suffix(self):
-        assert _detect_env('AIM (TEST)', 'prod') == 'test'
+        assert _detect_env('BPM (TEST)', 'prod') == 'test'
 
     def test_stage_suffix(self):
-        assert _detect_env('EFS_BRS (STAGE)', 'prod') == 'stage'
+        assert _detect_env('ERP_BRS (STAGE)', 'prod') == 'stage'
 
     def test_pre_prod_suffix(self):
-        assert _detect_env('AIM (Pre Prod)', 'prod') == 'pre_prod'
+        assert _detect_env('BPM (Pre Prod)', 'prod') == 'pre_prod'
 
     def test_prod_suffix(self):
-        assert _detect_env('AIM (Prod)', 'prod') == 'prod'
+        assert _detect_env('BPM (Prod)', 'prod') == 'prod'
 
     def test_no_suffix_returns_default(self):
-        assert _detect_env('AIM', 'prod') == 'prod'
+        assert _detect_env('BPM', 'prod') == 'prod'
 
     def test_unknown_suffix_returns_default(self):
-        assert _detect_env('AIM (QA)', 'prod') == 'prod'
+        assert _detect_env('BPM (QA)', 'prod') == 'prod'
 
     def test_cyrillic_name_with_suffix(self):
-        assert _detect_env('Схема развертывания EFS (Dev)', 'prod') == 'dev'
+        assert _detect_env('Схема развертывания ERP (Dev)', 'prod') == 'dev'

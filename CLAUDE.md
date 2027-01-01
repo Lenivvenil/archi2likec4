@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Overview
 
 **archi2likec4** converts coArchi XML (ArchiMate) repositories to LikeC4 `.c4` files.
-Zero runtime dependencies — PyYAML and Flask are optional extras.
+The only runtime dependency is defusedxml. PyYAML and Flask are optional extras.
 
 ## Development Setup
 
@@ -23,7 +23,7 @@ archi2likec4 /path/to/model /path/to/output --config .archi2likec4.yaml
 archi2likec4 --dry-run                # validate only, no file generation
 python -m archi2likec4                # alternative entry point
 
-# Test (1100+ tests, coverage gate 85%)
+# Test (coverage gate 90%, branches included)
 python -m pytest tests/ -v --tb=short
 python -m pytest tests/test_builders_systems.py -v           # single file
 python -m pytest tests/test_builders_systems.py::TestName -v # single class
@@ -85,8 +85,9 @@ All phases live in `pipeline.py`. `ParseResult` (pipeline.py) and `BuildResult` 
 ## Test Conventions
 
 - Use `MockConfig` and `MockBuilt` from `tests/helpers.py` for unit tests.
-- Integration tests (e2e) in `tests/test_pipeline_e2e.py` use real XML fixtures.
-- Coverage gate: 85% (`pytest --cov-fail-under=85`).
+- `tests/test_pipeline_e2e.py` runs the pipeline functions on a synthetic model.
+- `tests/e2e/` runs the installed command on `examples/webshop` and never imports the package. The two tests that need the LikeC4 CLI are skipped without `LIKEC4_BIN`.
+- Coverage gate: 90% with branches, no files excluded (`pyproject.toml`).
 
 ## Behavioral Guidelines
 

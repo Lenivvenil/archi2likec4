@@ -1,4 +1,4 @@
-// ── Core Banking (ABS) — Functional Architecture ────────────
+// ── Core Banking — Functional Architecture ────────────
 model {
   extend bank.business.products.core_banking {
 

@@ -1,20 +1,20 @@
-# Custom Views — как строить произвольные срезы архитектуры
+# Custom Views: how to build arbitrary architecture slices
 
-LikeC4 позволяет создавать произвольные view, которые показывают любой срез модели — по тегам, по scope, по явному списку элементов. Это мощный инструмент для ответов на конкретные вопросы: «что в PCI-DSS scope?», «кто владеет данными?», «какие системы затронет отказ X?».
+LikeC4 lets you create arbitrary views that show any slice of the model: by tags, by scope, by an explicit list of elements. This is a powerful tool for answering specific questions: "what is in PCI-DSS scope?", "who owns the data?", "which systems will a failure of X affect?".
 
-## Когда нужен custom view
+## When a custom view is needed
 
-- Регуляторный аудит (PCI-DSS, PII, SOX scope)
-- Blast radius анализ (что сломается при отказе системы X?)
+- Regulatory audit (PCI-DSS, PII, SOX scope)
+- Blast radius analysis (what breaks when system X fails?)
 - Data ownership / data flow
-- Team topology (какие системы за какой командой?)
-- Migration scope (что затронет миграция?)
+- Team topology (which systems belong to which team?)
+- Migration scope (what will the migration affect?)
 
-## Техники построения
+## Construction techniques
 
-### 1. Explicit include — явный список элементов
+### 1. Explicit include: explicit list of elements
 
-Самый простой и предсказуемый способ. Перечисляете нужные элементы и связи:
+The simplest and most predictable way. You list the elements and relationships you need:
 
 ```
 view my_custom_view {
@@ -26,17 +26,17 @@ view my_custom_view {
 }
 ```
 
-### 2. Kind filter — фильтр по типу элемента
+### 2. Kind filter: filter by element type
 
 ```
-view all_databases {
-  title 'All Databases'
-  include * where kind is database
+view all_external {
+  title 'All External Systems'
+  include * where kind is externalSystem
   autoLayout TopBottom
 }
 ```
 
-### 3. Tag filter — фильтр по тегу
+### 3. Tag filter: filter by tag
 
 ```
 view critical_systems {
@@ -46,7 +46,7 @@ view critical_systems {
 }
 ```
 
-### 4. Scope + wildcard — все потомки элемента
+### 4. Scope + wildcard: all descendants of an element
 
 ```
 view payments_deep {
@@ -56,20 +56,20 @@ view payments_deep {
 }
 ```
 
-### 5. Relationship includes — показать связи
+### 5. Relationship includes: show relationships
 
 ```
-// Все входящие и исходящие связи элемента
+// All incoming and outgoing relationships of an element
 include -> bank.business.payments.payment_hub ->
 
-// Только исходящие
+// Outgoing only
 include bank.business.payments.payment_hub -> *
 
-// Конкретная связь
+// A specific relationship
 include bank.business.payments.payment_hub -> bank.business.products.core_banking
 ```
 
-### 6. Style overrides — визуальное выделение
+### 6. Style overrides: visual highlighting
 
 ```
 style bank.business.payments.card_processing {
@@ -78,17 +78,17 @@ style bank.business.payments.card_processing {
 }
 ```
 
-## Примеры в модели
+## Examples in the model
 
-См. `views/compliance.c4`:
+See `views/compliance.c4`:
 - **custom_pci** — PCI-DSS scope (cardholder data environment)
-- **custom_data_ownership** — карта владения данными
+- **custom_data_ownership** — data ownership map
 
-## Рецепт: создание нового custom view
+## Recipe: creating a new custom view
 
-1. Определите вопрос, на который отвечает view
-2. Составьте список элементов, которые нужно показать
-3. Добавьте связи между ними (`include A -> B` или `include -> A ->`)
-4. При необходимости выделите ключевые элементы через `style`
-5. Выберите layout: `autoLayout TopBottom` или `autoLayout LeftRight`
-6. Дайте view говорящее имя с префиксом `custom_`
+1. Define the question that the view answers
+2. Make a list of the elements that need to be shown
+3. Add the relationships between them (`include A -> B` or `include -> A ->`)
+4. If needed, highlight key elements with `style`
+5. Choose a layout: `autoLayout TopBottom` or `autoLayout LeftRight`
+6. Give the view a meaningful name with the `custom_` prefix

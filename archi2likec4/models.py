@@ -180,7 +180,7 @@ class Integration:
 @dataclass
 class DataAccess:
     """A system/subsystem accessing a data entity."""
-    system_path: str    # c4 path, e.g. 'channels.efs'
+    system_path: str    # c4 path, e.g. 'channels.erp'
     entity_id: str      # dataEntity c4_id
     name: str           # relationship name
 

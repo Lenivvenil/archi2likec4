@@ -1,8 +1,8 @@
 # Plan: Merge Review Branch and Close Remaining Issues
 
 ## Overview
-Ветка `review-closed-issues` содержит исправления для 9 из 12 открытых issues (#2, #3, #4, #14, #19, #27, #28, #29, #34).
-Нужно замержить ветку в main, закрыть решённые issues и устранить оставшиеся проблемы: PLR0913 (12 функций с избыточными параметрами) и stale type: ignore.
+The branch `review-closed-issues` contains fixes for 9 of 12 open issues (#2, #3, #4, #14, #19, #27, #28, #29, #34).
+We need to merge the branch into main, close the resolved issues and fix the remaining problems: PLR0913 (12 functions with too many parameters) and stale type: ignore.
 
 ## Validation Commands
 - `python -m pytest tests/ -v --tb=short --cov --cov-fail-under=85`
@@ -10,7 +10,7 @@
 - `mypy archi2likec4/ --ignore-missing-imports`
 
 ### Task 1: Merge review-closed-issues and close resolved issues
-Замержить ветку review-closed-issues в main и закрыть все issues, которые были решены в этой ветке.
+Merge the branch review-closed-issues into main and close all issues that were resolved in this branch.
 - [x] Merge branch `review-closed-issues` into `main`
 - [x] Close issue #2 (generate_solution_views split) with reference to commit
 - [x] Close issue #3 (BuildResult diagnostics extraction) with reference to commit
@@ -25,7 +25,7 @@
 - [x] Mark completed
 
 ### Task 2: Introduce ViewContext dataclass to reduce PLR0913 in views.py
-Создать контекстный объект для передачи общих параметров в функции генерации views, сократив количество параметров с 6-13 до 2-4.
+Create a context object for passing shared parameters to the view generation functions, reducing the number of parameters from 6-13 to 2-4.
 - [x] In `archi2likec4/generators/views.py`: create `ViewContext` dataclass grouping common parameters (config, systems, integrations, archi_to_c4, sys_domain, domain_systems, iface_c4_path, etc.)
 - [x] Refactor `generate_solution_views()` to accept `ViewContext` instead of 10 individual params
 - [x] Refactor `_dispatch_view()` to accept `ViewContext` instead of 13 params
@@ -38,7 +38,7 @@
 - [x] Mark completed
 
 ### Task 3: Introduce BuildContext to reduce PLR0913 in builders and pipeline
-Создать контекстный объект для builder-функций и _generate(), чтобы устранить оставшиеся PLR0913 нарушения.
+Create a context object for the builder functions and _generate() to fix the remaining PLR0913 violations.
 - [x] In `archi2likec4/builders/systems.py`: create `SystemBuildConfig` dataclass to reduce params in `build_systems()` and `_attach_subsystems()`
 - [x] In `archi2likec4/builders/deployment.py`: create `DeploymentMappingContext` to reduce params in `build_deployment_map()` (currently 6)
 - [x] In `archi2likec4/pipeline.py`: create `SolutionViewInfo` to reduce params in `_generate()`
@@ -48,7 +48,7 @@
 - [x] Mark completed
 
 ### Task 4: Fix stale type: ignore and bare except
-Устранить устаревшие type: ignore комментарии и bare except в config.py и audit_data.py (issue #33).
+Fix the stale type: ignore comments and bare except in config.py and audit_data.py (issue #33).
 - [x] In `archi2likec4/config.py`: audit all `type: ignore` comments — remove stale ones, narrow remaining to specific error codes
 - [x] In `archi2likec4/audit_data.py`: audit all `type: ignore` comments — remove stale ones
 - [x] In `archi2likec4/audit_data.py`: replace bare `except:` with specific exception types (none found — no bare except in current code)
@@ -58,7 +58,7 @@
 - [x] Mark completed
 
 ### Task 5: Update pygments and close CVE issue
-Обновить pygments для устранения CVE-2026-4539 (issue #36).
+Update pygments to fix CVE-2026-4539 (issue #36).
 - [x] Check current pygments version in dev dependencies
 - [x] Update pygments to latest patched version in pyproject.toml or requirements
 - [x] Run validation commands to confirm no regressions

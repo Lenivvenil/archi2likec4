@@ -225,20 +225,20 @@ class TestGenerateInfrastructureFiles:
 
 class TestGenerateSystemDeploymentC4:
     def test_basic_deployment(self):
-        entries = [('channels.efs', 'dc1.app_zone.vm01')]
-        content = generate_system_deployment_c4('efs', 'EFS', entries)
+        entries = [('channels.erp', 'dc1.app_zone.vm01')]
+        content = generate_system_deployment_c4('erp', 'ERP', entries)
         assert 'extend prod.dc1.app_zone.vm01 {' in content
-        assert 'instanceOf channels.efs' in content
-        assert 'deployment view efs_deployment' in content
-        assert "title 'EFS — prod'" in content
+        assert 'instanceOf channels.erp' in content
+        assert 'deployment view erp_deployment' in content
+        assert "title 'ERP — prod'" in content
         assert 'include prod.dc1.app_zone.vm01.*' in content
 
     def test_multiple_vms(self):
         entries = [
-            ('channels.efs.api', 'dc1.app.vm01'),
-            ('channels.efs.db', 'dc1.db.vm02'),
+            ('channels.erp.api', 'dc1.app.vm01'),
+            ('channels.erp.db', 'dc1.db.vm02'),
         ]
-        content = generate_system_deployment_c4('efs', 'EFS', entries)
+        content = generate_system_deployment_c4('erp', 'ERP', entries)
         assert 'extend prod.dc1.app.vm01 {' in content
         assert 'extend prod.dc1.db.vm02 {' in content
         assert 'include prod.dc1.app.vm01.*' in content
@@ -246,49 +246,49 @@ class TestGenerateSystemDeploymentC4:
 
     def test_multiple_instances_same_vm(self):
         entries = [
-            ('channels.efs.api', 'dc1.app.vm01'),
-            ('channels.efs.mq', 'dc1.app.vm01'),
+            ('channels.erp.api', 'dc1.app.vm01'),
+            ('channels.erp.mq', 'dc1.app.vm01'),
         ]
-        content = generate_system_deployment_c4('efs', 'EFS', entries)
-        assert 'instanceOf channels.efs.api' in content
-        assert 'instanceOf channels.efs.mq' in content
+        content = generate_system_deployment_c4('erp', 'ERP', entries)
+        assert 'instanceOf channels.erp.api' in content
+        assert 'instanceOf channels.erp.mq' in content
         # Only one extend block for the same VM
         assert content.count('extend prod.dc1.app.vm01 {') == 1
 
     def test_empty_entries_returns_empty(self):
-        content = generate_system_deployment_c4('efs', 'EFS', [])
+        content = generate_system_deployment_c4('erp', 'ERP', [])
         assert content == ''
 
     def test_custom_env(self):
-        entries = [('channels.efs', 'dc1.vm01')]
-        content = generate_system_deployment_c4('efs', 'EFS', entries, env='staging')
+        entries = [('channels.erp', 'dc1.vm01')]
+        content = generate_system_deployment_c4('erp', 'ERP', entries, env='staging')
         assert 'extend staging.dc1.vm01 {' in content
         assert 'include staging.dc1.vm01.*' in content
-        assert "title 'EFS — staging'" in content
+        assert "title 'ERP — staging'" in content
 
     def test_duplicate_base_name_aliased(self):
         entries = [
-            ('channels.efs.mib', 'dc1.app.vm01'),
+            ('channels.erp.mib', 'dc1.app.vm01'),
             ('platform.esb.mib', 'dc1.app.vm01'),
         ]
-        content = generate_system_deployment_c4('efs', 'EFS', entries)
-        assert 'instanceOf channels.efs.mib' in content
+        content = generate_system_deployment_c4('erp', 'ERP', entries)
+        assert 'instanceOf channels.erp.mib' in content
         assert 'mib_2 = instanceOf platform.esb.mib' in content
 
     def test_no_tags_in_deployment(self):
         """Per-system deployment files must NOT use tag-based filtering."""
-        entries = [('channels.efs', 'dc1.vm01')]
-        content = generate_system_deployment_c4('efs', 'EFS', entries)
+        entries = [('channels.erp', 'dc1.vm01')]
+        content = generate_system_deployment_c4('erp', 'ERP', entries)
         assert '#system_' not in content
         assert 'exclude' not in content
 
     def test_view_uses_targeted_includes(self):
         """Deployment view uses targeted VM-path includes, not star-chain over all paths."""
         entries = [
-            ('channels.efs.api', 'dc1.app.vm01'),
-            ('channels.efs.db', 'dc2.db.vm05'),
+            ('channels.erp.api', 'dc1.app.vm01'),
+            ('channels.erp.db', 'dc2.db.vm05'),
         ]
-        content = generate_system_deployment_c4('efs', 'EFS', entries)
+        content = generate_system_deployment_c4('erp', 'ERP', entries)
         # Only includes for VMs where this system is deployed
         assert 'include prod.dc1.app.vm01.*' in content
         assert 'include prod.dc2.db.vm05.*' in content

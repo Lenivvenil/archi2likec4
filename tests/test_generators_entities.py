@@ -24,9 +24,9 @@ class TestGenerateEntities:
 
     def test_with_data_access(self):
         entity = DataEntity(c4_id='de_account', name='Account', archi_id='do-1')
-        da = DataAccess(system_path='channels.efs', entity_id='de_account', name='reads')
+        da = DataAccess(system_path='channels.erp', entity_id='de_account', name='reads')
         result = generate_entities([entity], [da])
-        assert "channels.efs -> de_account 'reads'" in result
+        assert "channels.erp -> de_account 'reads'" in result
 
 
 # ── generate_datastore_mapping ───────────────────────────────────────────
@@ -50,7 +50,7 @@ class TestGenerateDatastoreMapping:
 class TestGenerateAuditMd:
     def test_summary_present(self):
         built = MockBuilt(systems=[
-            System(c4_id='efs', name='EFS', archi_id='s1', metadata={}, domain='channels'),
+            System(c4_id='erp', name='ERP', archi_id='s1', metadata={}, domain='channels'),
         ])
         result = generate_audit_md(built, 0, 0, MockConfig())
         assert '## Сводка' in result
@@ -58,7 +58,7 @@ class TestGenerateAuditMd:
 
     def test_unassigned_listed(self):
         s1 = System(c4_id='ad', name='AD', archi_id='s1', metadata={}, domain='unassigned')
-        s2 = System(c4_id='efs', name='EFS', archi_id='s2', metadata={}, domain='channels')
+        s2 = System(c4_id='erp', name='ERP', archi_id='s2', metadata={}, domain='channels')
         built = MockBuilt(
             systems=[s1, s2],
             domain_systems={'unassigned': [s1], 'channels': [s2]},
@@ -116,11 +116,11 @@ class TestGenerateAuditMd:
         assert 'Осиротевшие функции' not in result
 
     def test_no_infra_mapping(self):
-        s = System(c4_id='efs', name='EFS', archi_id='s1', metadata={}, domain='channels')
+        s = System(c4_id='erp', name='ERP', archi_id='s1', metadata={}, domain='channels')
         built = MockBuilt(systems=[s], deployment_map=[])
         result = generate_audit_md(built, 0, 0, MockConfig())
         assert '[Medium] Системы без инфраструктурной привязки' in result
-        assert 'EFS' in result
+        assert 'ERP' in result
 
     def test_orphan_fns_shown(self):
         from archi2likec4.builders._result import BuildDiagnostics
@@ -239,12 +239,12 @@ class TestGenerateAuditMd:
 
     def test_qa9_subsystem_mapping_not_false_positive(self):
         """QA-9 should not flag system when subsystem has deployment mapping."""
-        s = System(c4_id='efs', name='EFS', archi_id='s1', metadata={}, domain='channels',
-                   subsystems=[Subsystem(c4_id='core', name='EFS.Core', archi_id='sub1', metadata={})])
-        # Mapping is on subsystem level: channels.efs.core → server
+        s = System(c4_id='erp', name='ERP', archi_id='s1', metadata={}, domain='channels',
+                   subsystems=[Subsystem(c4_id='core', name='ERP.Core', archi_id='sub1', metadata={})])
+        # Mapping is on subsystem level: channels.erp.core → server
         built = MockBuilt(
             systems=[s],
-            deployment_map=[('channels.efs.core', 'server1')],
+            deployment_map=[('channels.erp.core', 'server1')],
         )
         result = generate_audit_md(built, 0, 0, MockConfig())
         assert 'Системы без инфраструктурной привязки' not in result

@@ -181,8 +181,8 @@ class TestIntegration:
 
 class TestDataAccess:
     def test_construction(self):
-        da = DataAccess(system_path='channels.efs', entity_id='de1', name='reads')
-        assert da.system_path == 'channels.efs'
+        da = DataAccess(system_path='channels.erp', entity_id='de1', name='reads')
+        assert da.system_path == 'channels.erp'
         assert da.entity_id == 'de1'
 
 

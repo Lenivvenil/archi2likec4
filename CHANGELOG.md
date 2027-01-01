@@ -14,15 +14,17 @@ All notable changes to this project will be documented in this file.
 - **TestPyPI dry-run workflow** (`.github/workflows/test-publish.yml`): manual `workflow_dispatch` trigger publishes to TestPyPI for pre-release validation
 - **Automated Homebrew Formula bump** (`.github/workflows/publish.yml`): `update-homebrew` job runs after PyPI publish, computes SHA256 of new sdist and pushes updated Formula to tap repo
 - **PyPI publish hardening** (`.github/workflows/publish.yml`): `twine check dist/*` metadata validation, `archi2likec4 --version` smoke-test, tag-vs-`pyproject.toml` version consistency check
-- **`NOTES.md`** restored in repo: iteration history (1–17) and v2.0 backlog preserved from archived branch
+- **`docs/DESIGN.md`**: how the converter works, the decisions behind it and known limitations. Replaces the working notes in `NOTES.md`
 
 ### Changed
+- **Documentation is in English**, and every command in the README was run as written
 - **Deployment views**: `.**` deep wildcard replaced with star-chain includes (LikeC4 `.**` broken in deployment views)
 - **Output cleanup**: removed `entities.c4`, `persistence-map.c4`, `solutions/`, `datastore-mapping.c4`, `deployment-architecture.c4`; dead `generators/relationships.py` removed
 - **Generated `CLAUDE.md`** (`generators/claude_md.py`): conventions file emitted into output directory for target repo
 - **CI actions bumped**: checkout v6, setup-python v6, setup-node v6, upload-artifact v7, pypi-publish v1.14
 
 ### Fixed
+- **`tools/`**: four of the five diagnostic scripts for the source model failed with `ImportError` after the builders were split into modules
 - **Maturity report**: systems inside a subdomain no longer get false `GAP-DEPLOY` and `GAP-INTEG`, and `GAP-ZONE` is now reported for them
 - **Deployment view scoping** (#41–#46): environment kind declaration, duplicate node names, hypervisor detection, env mismatch for dev/test views
 - **`make_id()`**: hyphens replaced with underscores — LikeC4 parses `-` as minus
@@ -100,7 +102,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - **Core converter**: 4-phase pipeline (parse → build → validate → generate) for coArchi XML → LikeC4 .c4
 - **Element kinds**: domain, system, subsystem, appFunction, dataEntity, infraNode, infraSoftware, infraLocation, dataStore
-- **Deployment topology**: 735 nodes, 383 app→infra mappings, Location elements (ЦОД)
+- **Deployment topology**: node tree, app→infra mappings, Location elements (data centers)
 - **dataStore**: automatic detection of database SystemSoftware (PostgreSQL, Oracle, Redis, MongoDB, etc.)
 - **dataStore↔dataEntity links**: `build_datastore_entity_links()` via AccessRelationship
 - **Solution views**: functional, integration, and deployment diagram generation
@@ -122,7 +124,6 @@ All notable changes to this project will be documented in this file.
 - **PyYAML error contract**: `RuntimeError` instead of `SystemExit` for uniform CLI error handling
 
 ### Architecture highlights
-- 289 systems, 94 subsystems, 1656 functions, 309 data entities parsed from ArchiMate model
 - Cross-layer relationships via ApplicationService realization
 - Domain assignment: folder-based detection + regex patterns + manual overrides
 - Subsystem promotion for complex systems
@@ -131,7 +132,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.x] — Pre-release iterations
 
-Iterations 1–17 tracked in NOTES.md. Key milestones:
+Key milestones:
 - **Iter 1–9**: Core parsing, building, generation pipeline
 - **Iter 10–13**: Config system, federation, solution views, deployment topology
 - **Iter 14**: Code review fixes (8 findings)

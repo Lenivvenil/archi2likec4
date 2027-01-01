@@ -227,8 +227,8 @@ def _apply_collision_guard(
 ) -> None:
     """Auto-assign systems whose c4_id collides with a subdomain c4_id in the same domain.
 
-    Without this, a system named "AIM" and a subdomain folder also named "AIM"
-    would both generate ``aim = ...`` at the domain level, causing a LikeC4
+    Without this, a system named "BPM" and a subdomain folder also named "BPM"
+    would both generate ``bpm = ...`` at the domain level, causing a LikeC4
     duplicate-element-name error.
     """
     domain_sd_ids: dict[str, set[str]] = {}
@@ -348,8 +348,8 @@ def apply_domain_prefix(
 ) -> None:
     """Add domain (and optional subdomain) prefix to integration and data access paths.
 
-    Transforms 'efs' → 'channels.efs' (no subdomain) or
-    'efs' → 'channels.banking.efs' (with subdomain) based on assignment.
+    Transforms 'erp' → 'channels.erp' (no subdomain) or
+    'erp' → 'channels.banking.erp' (with subdomain) based on assignment.
     """
     def _prefix(sys_c4_id: str) -> str:
         domain = sys_domain.get(sys_c4_id, 'unassigned')

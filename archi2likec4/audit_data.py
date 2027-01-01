@@ -33,7 +33,7 @@ class AuditIncident:
     """A single quality audit incident (QA-1 … QA-9)."""
     qa_id: str                           # "QA-1"
     severity: str                        # "Critical" | "High" | "Medium" | "Low"
-    title: str                           # "Системы без домена"
+    title: str                           # "Systems without domain"
     count: int                           # affected items count
     description: str = ''                # problem statement
     impact: str = ''                     # impact assessment

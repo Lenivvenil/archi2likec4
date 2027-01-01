@@ -37,7 +37,7 @@ class TestTransliterate:
 
 class TestMakeId:
     def test_simple_latin(self):
-        assert make_id('EFS') == 'efs'
+        assert make_id('ERP') == 'erp'
 
     def test_with_spaces(self):
         assert make_id('Payment Hub') == 'payment_hub'
@@ -74,8 +74,8 @@ class TestMakeId:
 
     def test_with_dot(self):
         # Dots become underscores
-        result = make_id('EFS.Core')
-        assert result == 'efs_core'
+        result = make_id('ERP.Core')
+        assert result == 'erp_core'
 
     def test_replaces_hyphens(self):
         assert make_id('compliance-reports') == 'compliance_reports'

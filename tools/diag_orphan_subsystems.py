@@ -3,7 +3,7 @@
 
 Many "unassigned" systems may actually be subsystems that broke free from
 their parent system because:
-  1. Their ArchiMate name contains a dot (e.g., "EFS.Something") but the
+  1. Their ArchiMate name contains a dot (e.g., "ERP.Something") but the
      parent prefix is not in promote_children and the parent AC doesn't exist.
   2. They have CompositionRelationship pointing to an assigned parent.
   3. Their name prefix-matches a system in an assigned domain.

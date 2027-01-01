@@ -14,6 +14,7 @@ from archi2likec4.config import (
     _DEFAULT_SPEC_TAGS,
     _DEFAULT_SYNC_PROTECTED_PATHS,
     _DEFAULT_SYNC_PROTECTED_TOP,
+    _KNOWN_YAML_KEYS,
     ConvertConfig,
     _apply_yaml,
     load_config,
@@ -1091,3 +1092,16 @@ class TestExceptionHierarchy:
 
     def test_config_error_is_subclass(self):
         assert issubclass(ConfigError, Archi2LikeC4Error)
+
+
+def test_every_block_of_the_example_config_is_valid(tmp_path):
+    """README says that the example describes every key: uncomment all of them and load the result."""
+    import re
+
+    yaml = pytest.importorskip('yaml')
+    example = (Path(__file__).parent.parent / '.archi2likec4.example.yaml').read_text(encoding='utf-8')
+    example = example.replace('/path/to/your/companion-repo', str(tmp_path))  # has to exist
+    uncommented = tmp_path / 'config.yaml'
+    uncommented.write_text(re.sub(r'^# (?=[a-z_]+:( |$)|  )', '', example, flags=re.M), encoding='utf-8')
+    assert set(yaml.safe_load(uncommented.read_text(encoding='utf-8'))) == _KNOWN_YAML_KEYS
+    load_config(uncommented)

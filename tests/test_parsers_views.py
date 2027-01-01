@@ -140,13 +140,13 @@ class TestParseSolutionViewsFuncInteg:
         diagrams_dir = tmp_path / 'diagrams' / 'sub'
         _write_diagram(
             diagrams_dir / 'ArchimateDiagramModel_f1.xml',
-            'functional_architecture.AutoRepay',
+            'functional_architecture.AutoPay',
             elements=['sys-1'],
         )
         result = parse_solution_views(tmp_path)
         assert len(result) == 1
         assert result[0].view_type == 'functional'
-        assert result[0].solution == 'autorepay'
+        assert result[0].solution == 'autopay'
 
     def test_integration_view(self, tmp_path):
         diagrams_dir = tmp_path / 'diagrams' / 'sub'

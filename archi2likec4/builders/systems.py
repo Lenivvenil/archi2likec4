@@ -393,7 +393,7 @@ def _resolve_iface_owner_by_name(
             return (sys, sub)
         if parts[0] in name_to_sys:
             return (name_to_sys[parts[0]], None)
-        # Promoted systems have dot-names (e.g. "EFS.Card_Service")
+        # Promoted systems have dot-names (e.g. "ERP.Card_Service")
         if sub_name in name_to_sys:
             return (name_to_sys[sub_name], None)
     elif iface_name in name_to_sys:
