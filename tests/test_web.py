@@ -76,8 +76,9 @@ def _mock_load_data():
 
 
 @pytest.fixture
-def app_client(tmp_path):
+def app_client(tmp_path, monkeypatch):
     """Create Flask test client via create_app with mocked pipeline."""
+    monkeypatch.chdir(tmp_path)  # fixes are saved to .archi2likec4.yaml in the current directory
     from archi2likec4 import web
 
     config, summary, incidents, available_domains, mock_built = _mock_load_data()
