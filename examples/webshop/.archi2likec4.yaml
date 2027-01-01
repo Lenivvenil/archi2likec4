@@ -1,0 +1,6 @@
+# Configuration of the example. All keys: .archi2likec4.example.yaml in the repository root.
+language: en
+
+# "Payment Provider" is on no functional_areas diagram, so its domain is set by hand.
+domain_overrides:
+  Payment Provider: sales

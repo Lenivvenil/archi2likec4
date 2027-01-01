@@ -1,0 +1,5 @@
+<archimate:Node
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="shop-cluster"
+    id="id-00000000000000000000000000000018"
+    documentation="Kubernetes cluster for the shop."/>

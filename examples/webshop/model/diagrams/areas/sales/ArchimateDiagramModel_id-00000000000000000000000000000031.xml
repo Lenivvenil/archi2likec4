@@ -1,0 +1,30 @@
+<archimate:ArchimateDiagramModel
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="Sales overview"
+    id="id-00000000000000000000000000000031">
+  <children
+      xsi:type="archimate:DiagramObject"
+      id="id-0000000000000000000000000000002f">
+    <bounds
+        x="12"
+        y="12"
+        width="160"
+        height="60"/>
+    <archimateElement
+        xsi:type="archimate:ApplicationComponent"
+        href="ApplicationComponent_id-00000000000000000000000000000008.xml#id-00000000000000000000000000000008"/>
+  </children>
+  <children
+      xsi:type="archimate:DiagramObject"
+      id="id-00000000000000000000000000000030">
+    <bounds
+        x="192"
+        y="12"
+        width="160"
+        height="60"/>
+    <archimateElement
+        xsi:type="archimate:ApplicationComponent"
+        href="ApplicationComponent_id-0000000000000000000000000000000e.xml#id-0000000000000000000000000000000e"/>
+  </children>
+</archimate:ArchimateDiagramModel>

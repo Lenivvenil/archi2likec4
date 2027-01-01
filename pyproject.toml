@@ -39,11 +39,11 @@ build-backend = "setuptools.build_meta"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=archi2likec4 --cov-fail-under=85 --cov-report=xml:coverage.xml"
+addopts = "--cov=archi2likec4 --cov-fail-under=90 --cov-report=xml:coverage.xml"
 
 [tool.coverage.run]
 source = ["archi2likec4"]
-omit = ["archi2likec4/scripts/federate_template.py"]
+branch = true
 
 [tool.coverage.report]
 show_missing = true

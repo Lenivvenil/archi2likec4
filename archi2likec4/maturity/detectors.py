@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
+from ..utils import system_path_from_c4
 from .gaps import Gap, GapCode, Severity
 
 if TYPE_CHECKING:
@@ -15,15 +17,20 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _system_ids(paths: Iterable[str], built: BuildResult) -> dict[str, str]:
+    """Map 'domain.system…' and 'domain.subdomain.system…' paths to the system c4_id ('' if too short)."""
+    ids = {s.c4_id for s in built.systems}
+    subdomains = {s.c4_id: s.subdomain for s in built.systems if s.subdomain}
+    domains = {s.c4_id: s.domain for s in built.systems}
+    return {
+        path: system_path_from_c4(path, subdomains, ids, domains).split('.')[-1] if '.' in path else ''
+        for path in paths
+    }
+
+
 def detect_gap_deploy(built: BuildResult, config: ConvertConfig) -> list[Gap]:
     """GAP-DEPLOY: System not deployed to any infrastructure node."""
-    mapped_systems: set[str] = set()
-    if built.deployment_map:
-        for app_path, _ in built.deployment_map:
-            # Extract system c4_id from path like 'domain.system.subsystem'
-            parts = app_path.split('.')
-            if len(parts) >= 2:
-                mapped_systems.add(parts[1])
+    mapped_systems = set(_system_ids((app_path for app_path, _ in built.deployment_map), built).values())
 
     gaps: list[Gap] = []
     for sys in built.systems:
@@ -54,11 +61,9 @@ def detect_gap_zone(built: BuildResult, config: ConvertConfig) -> list[Gap]:
 
     # Find systems where ALL mappings point to non-compute nodes
     sys_infra: dict[str, list[str]] = {}
+    system_ids = _system_ids((app_path for app_path, _ in built.deployment_map), built)
     for app_path, infra_path in built.deployment_map:
-        parts = app_path.split('.')
-        if len(parts) >= 2:
-            sys_id = parts[1]
-            sys_infra.setdefault(sys_id, []).append(infra_path)
+        sys_infra.setdefault(system_ids[app_path], []).append(infra_path)
 
     gaps: list[Gap] = []
     sys_lookup = {s.c4_id: s for s in built.systems}
@@ -98,14 +103,8 @@ def detect_gap_domain(built: BuildResult, config: ConvertConfig) -> list[Gap]:
 
 def detect_gap_integ(built: BuildResult, config: ConvertConfig) -> list[Gap]:
     """GAP-INTEG: System has no integrations (0 relationships)."""
-    systems_with_integ: set[str] = set()
-    for intg in built.integrations:
-        parts = intg.source_path.split('.')
-        if len(parts) >= 2:
-            systems_with_integ.add(parts[1])
-        parts = intg.target_path.split('.')
-        if len(parts) >= 2:
-            systems_with_integ.add(parts[1])
+    paths = [path for intg in built.integrations for path in (intg.source_path, intg.target_path)]
+    systems_with_integ = set(_system_ids(paths, built).values())
 
     gaps: list[Gap] = []
     for sys in built.systems:

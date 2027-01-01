@@ -1,0 +1,11 @@
+<archimate:AggregationRelationship
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    id="id-00000000000000000000000000000024">
+  <source
+      xsi:type="archimate:Location"
+      href="Location_id-00000000000000000000000000000017.xml#id-00000000000000000000000000000017"/>
+  <target
+      xsi:type="archimate:Node"
+      href="Node_id-00000000000000000000000000000018.xml#id-00000000000000000000000000000018"/>
+</archimate:AggregationRelationship>

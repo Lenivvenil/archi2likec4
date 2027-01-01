@@ -1,0 +1,12 @@
+<archimate:FlowRelationship
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:archimate="http://www.archimatetool.com/archimate"
+    name="New order"
+    id="id-0000000000000000000000000000001e">
+  <source
+      xsi:type="archimate:ApplicationComponent"
+      href="ApplicationComponent_id-0000000000000000000000000000000c.xml#id-0000000000000000000000000000000c"/>
+  <target
+      xsi:type="archimate:ApplicationComponent"
+      href="ApplicationComponent_id-0000000000000000000000000000000e.xml#id-0000000000000000000000000000000e"/>
+</archimate:FlowRelationship>
