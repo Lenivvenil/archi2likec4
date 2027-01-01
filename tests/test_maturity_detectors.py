@@ -195,7 +195,7 @@ class TestSubdomainPaths:
 
     def _built(self, infra='srv1', kind='vm'):
         return MockBuilt(
-            systems=[_sys('s1', subdomain='online'), _sys('s2')],
+            systems=[_sys('s1', domain='dom', subdomain='online'), _sys('s2', domain='dom')],
             deployment_nodes=[_node('srv1'), _node('lan', kind=kind)],
             deployment_map=[('dom.online.s1.api', infra), ('dom.s2', 'srv1')],
             integrations=[Integration(source_path='dom.online.s1', target_path='dom.s2', name='', rel_type='')],
@@ -211,6 +211,15 @@ class TestSubdomainPaths:
         gaps = detect_gap_zone(self._built(infra='lan', kind='segment'), MockConfig())
         assert [g.element_id for g in gaps] == ['s1']
         assert gaps[0].context == {'infra_kinds': 'segment'}
+
+    def test_subsystem_is_not_taken_for_a_system_of_another_domain(self):
+        """sales.crm.core is a part of CRM, although ops has a subdomain 'crm' with a system 'core'."""
+        built = MockBuilt(
+            systems=[_sys('crm', domain='sales'), _sys('core', domain='ops', subdomain='crm')],
+            deployment_nodes=[_node('srv1')],
+            deployment_map=[('sales.crm.core', 'srv1')],
+        )
+        assert [g.element_id for g in detect_gap_deploy(built, MockConfig())] == ['core']
 
 
 class TestGapEnv:
